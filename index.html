@@ -111,6 +111,24 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
 .fdetail .params li{margin-left:18px;font-size:13px;padding:2px 0}
 .arrow{float:right;color:var(--ink3);font-size:13px;font-weight:400}
 
+/* ===== 函数百科：列展开（手风琴） ===== */
+.flist{border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.frow{border-bottom:1px solid var(--line)}
+.frow:last-child{border-bottom:0}
+.frow-h{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;transition:background .15s}
+.frow-h:hover{background:var(--green-l)}
+.frow.open .frow-h{background:var(--green-l)}
+.frow .fn-name{font-family:Consolas,"Courier New",monospace;font-size:16px;font-weight:700;color:var(--green-d);min-width:120px;flex-shrink:0}
+.frow .fn-desc{flex:1;min-width:0;color:var(--ink2);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .fchev{flex-shrink:0;color:var(--ink3);font-size:12px;transition:transform .2s}
+.frow.open .fchev{transform:rotate(180deg)}
+.frow-detail{display:none;padding:18px;border-top:1px solid var(--green-l);background:#fbfdfc}
+.frow.open .frow-detail{display:block}
+.dsec{margin-bottom:14px}
+.dsec:last-child{margin-bottom:0}
+.dsec .dlabel{display:inline-block;font-weight:600;color:var(--ink2);margin-bottom:6px;font-size:13px}
+.dsec .exnote{color:var(--ink3);font-size:12.5px;margin-top:4px}
+
 /* ===== 教学 ===== */
 .lesson-wrap{display:flex;gap:16px;align-items:flex-start}
 .lnav{width:250px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:74px}
@@ -156,6 +174,11 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
   .lnav button{width:50%}
   nav{margin-left:0;width:100%;justify-content:center}
   .hero h2{font-size:21px}
+}
+@media(max-width:640px){
+  .frow-h{padding:12px 14px;gap:8px}
+  .frow .fn-desc{display:none}
+  .frow .fn-name{min-width:96px;font-size:15px}
 }
 </style>
 </head>
@@ -1067,28 +1090,33 @@ function renderFnGrid(){
     if(!q) return true;
     return (f.name+f.desc+f.search+f.cat).toLowerCase().includes(q);
   });
-  $("#fn-grid").innerHTML=list.length?list.map(fnCard).join(""):`<div class="empty">没有找到匹配的函数</div>`;
+  $("#fn-grid").innerHTML=list.length?`<div class="flist">${list.map(fnRow).join("")}</div>`:`<div class="empty">没有找到匹配的函数</div>`;
 }
-function fnCard(f){
-  const ex=f.exNote?`<p style="font-size:12.5px;color:var(--ink3);margin-top:6px">💬 ${esc(f.exNote)}</p>`:"";
-  return `<div class="fcard" id="fc-${f.id}" onclick="toggleFn('${f.id}')">
-    <span class="tag ${f.cat==="查找引用"?"b":f.cat==="财务"?"o":"g"}">${esc(f.cat)}</span><span class="arrow">详情 ▾</span>
-    <div class="fn" style="margin-top:6px">${f.name}</div>
-    <p>${esc(f.desc)}</p>
-    <div>语法：${fmlCode(f.syntax)}</div>
-    <div class="fdetail">
-      <div class="row"><b>参数说明</b></div>${fmtParams(f.params)}
-      <div class="row"><b>示例</b><div>${fmlCode(f.example)}${ex}</div></div>
-      ${f.pitfall?`<div class="warn" style="margin:8px 0">⚠️ 常见坑：${esc(f.pitfall)}</div>`:""}
-      ${f.better?`<div class="ok">✨ 更优方案：${esc(f.better)}</div>`:""}
+function fnCatTag(cat){ return cat==="查找引用"?"b":cat==="财务"?"o":"g"; }
+function fnRow(f){
+  const ex=f.exNote?`<div class="exnote">💬 ${esc(f.exNote)}</div>`:"";
+  return `<div class="frow" id="fc-${f.id}" onclick="toggleFn('${f.id}')">
+    <div class="frow-h">
+      <span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span>
+      <span class="fn-name">${f.name}</span>
+      <span class="fn-desc">${esc(f.desc)}</span>
+      <span class="fchev">▾</span>
+    </div>
+    <div class="frow-detail">
+      <div class="dsec"><span class="dlabel">语法</span><div>${fmlCode(f.syntax)}</div></div>
+      <div class="dsec"><span class="dlabel">参数说明</span>${fmtParams(f.params)}</div>
+      <div class="dsec"><span class="dlabel">示例</span><div>${fmlCode(f.example)}</div>${ex}</div>
+      ${f.pitfall?`<div class="warn" style="margin:0 0 12px">⚠️ 常见坑：${esc(f.pitfall)}</div>`:""}
+      ${f.better?`<div class="ok" style="margin:0">✨ 更优方案：${esc(f.better)}</div>`:""}
     </div>
   </div>`;
 }
 function toggleFn(id){
   const c=$("#fc-"+id);
   if(!c) return;
-  c.classList.toggle("open");
-  c.querySelector(".arrow").textContent=c.classList.contains("open")?"详情 ▴":"详情 ▾";
+  const wasOpen=c.classList.contains("open");
+  document.querySelectorAll("#fn-grid .frow.open").forEach(r=>{ if(r!==c) r.classList.remove("open"); });
+  c.classList.toggle("open",!wasOpen);
 }
 window.toggleFn=toggleFn;
 $("#fn-in").addEventListener("input",e=>{fnQ=e.target.value.trim();renderFnGrid();});
@@ -1249,7 +1277,7 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("[data-copy]");
   if(c){ copyText(c.dataset.copy,c); return; }
   const g=e.target.closest("[data-go]");
-  if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){el.classList.add("open");el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
+  if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){toggleFn(g.dataset.fn);el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
 });
 
 /* ================= 启动 ================= */
