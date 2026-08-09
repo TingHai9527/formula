@@ -111,23 +111,23 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
 .fdetail .params li{margin-left:18px;font-size:13px;padding:2px 0}
 .arrow{float:right;color:var(--ink3);font-size:13px;font-weight:400}
 
-/* ===== 函数百科：列展开（手风琴） ===== */
-.flist{border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);overflow:hidden}
-.frow{border-bottom:1px solid var(--line)}
-.frow:last-child{border-bottom:0}
-.frow-h{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;transition:background .15s}
-.frow-h:hover{background:var(--green-l)}
-.frow.open .frow-h{background:var(--green-l)}
-.frow .fn-name{font-family:Consolas,"Courier New",monospace;font-size:16px;font-weight:700;color:var(--green-d);min-width:120px;flex-shrink:0}
-.frow .fn-desc{flex:1;min-width:0;color:var(--ink2);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.frow .fchev{flex-shrink:0;color:var(--ink3);font-size:12px;transition:transform .2s}
-.frow.open .fchev{transform:rotate(180deg)}
-.frow-detail{display:none;padding:18px;border-top:1px solid var(--green-l);background:#fbfdfc}
-.frow.open .frow-detail{display:block}
-.dsec{margin-bottom:14px}
-.dsec:last-child{margin-bottom:0}
+/* ===== 函数百科：左列表 + 右详情（类分步教学） ===== */
+.fn-wrap{display:flex;gap:16px;align-items:flex-start}
+.fn-list{width:330px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;max-height:calc(100vh - 190px);overflow-y:auto;position:sticky;top:74px}
+.fn-item{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid #f1f3f2;cursor:pointer;transition:background .15s}
+.fn-item:hover{background:var(--green-l)}
+.fn-item.sel{background:var(--green-l)}
+.fn-item .fn-name{font-family:Consolas,"Courier New",monospace;font-size:15px;font-weight:700;color:var(--ink);min-width:88px;flex-shrink:0}
+.fn-item.sel .fn-name{color:var(--green-d)}
+.fn-item .fn-desc{flex:1;min-width:0;font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn-detail{flex:1;min-width:0}
+.fn-detail .fhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.fn-detail h3{font-size:20px;font-family:Consolas,"Courier New",monospace;color:var(--green-d)}
+.fn-detail .dsec{margin-bottom:14px}
+.fn-detail .dsec:last-child{margin-bottom:0}
 .dsec .dlabel{display:inline-block;font-weight:600;color:var(--ink2);margin-bottom:6px;font-size:13px}
 .dsec .exnote{color:var(--ink3);font-size:12.5px;margin-top:4px}
+.fn-empty{padding:44px;text-align:center;color:var(--ink3);font-size:14px}
 
 /* ===== 教学 ===== */
 .lesson-wrap{display:flex;gap:16px;align-items:flex-start}
@@ -174,11 +174,9 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
   .lnav button{width:50%}
   nav{margin-left:0;width:100%;justify-content:center}
   .hero h2{font-size:21px}
-}
-@media(max-width:640px){
-  .frow-h{padding:12px 14px;gap:8px}
-  .frow .fn-desc{display:none}
-  .frow .fn-name{min-width:96px;font-size:15px}
+  .fn-wrap{flex-direction:column}
+  .fn-list{width:100%;max-height:280px;position:static}
+  .fn-detail{width:100%}
 }
 </style>
 </head>
@@ -228,7 +226,10 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       </div>
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="fn-cats"></div>
     </div>
-    <div class="fgrid" id="fn-grid"></div>
+    <div class="fn-wrap">
+      <div class="fn-list" id="fn-list"></div>
+      <div class="fn-detail" id="fn-detail"></div>
+    </div>
   </section>
 
   <!-- ============ 分步教学 ============ -->
@@ -535,6 +536,12 @@ const FUNCTIONS = [
  example:'=MOD(ROW(A2), 2)', exNote:'行号为偶数时余数为 0，配合 IF 可给偶数行做标记/求和。',
  pitfall:'MOD 结果符号与除数一致；隔行求和示例见场景库。',
  better:'判断奇偶：MOD(数,2)=0 为偶数；身份证性别提取也用到 MOD。'},
+{id:'row', name:'ROW', cat:'数学计算', desc:'返回公式所在行（或指定单元格）的行号，做自动序号、动态引用的基础。', search:'row 行号 序号 自动编号',
+ syntax:'ROW([单元格])',
+ params:[['单元格','可选；不填返回当前行号，填 A1 返回 1']],
+ example:'=ROW(A1)', exNote:'返回 1，向下拖依次变成 2、3、4，就是自动序号。',
+ pitfall:'插入/删除行后序号会重排；要固定序号就复制后粘贴成值。',
+ better:'序号直接 =ROW(A1) 往下拖；隔行求和也常配合 MOD(ROW(),2)。'},
 {id:'product', name:'PRODUCT', cat:'数学计算', desc:'把多个数字相乘，SUM 的乘法版。', search:'product 相乘 乘积 乘法',
  syntax:'PRODUCT(数字1, 数字2, ...)',
  params:[['数字1','数字、单元格或区域']],
@@ -583,6 +590,12 @@ const FUNCTIONS = [
  example:'=DAY(A2)', exNote:'返回 A2 是当月的几号（1-31）。',
  pitfall:'DAY 与 DAYS（天数差）不同：DAYS 是日期相减的天数。',
  better:'算两个日期的间隔天数直接相减：=B2-A2。'},
+{id:'time', name:'TIME', cat:'日期时间', desc:'把时分秒组合成一个时间值，用于打卡、排班等时间比较。', search:'time 时间 时分 打卡 几点',
+ syntax:'TIME(时, 分, 秒)',
+ params:[['时','小时数（0-23）'],['分','分钟数'],['秒','秒数，通常写 0']],
+ example:'=IF(B2>TIME(9,0,0), "迟到", "正常")', exNote:'打卡时间 9 点以后标记迟到。',
+ pitfall:'时间比较时两边都必须是真正的时间格式，文本 "9:00" 不能直接比较。',
+ better:'算时长用时间相减再乘 24；跨天打卡需要额外判断。'},
 {id:'date', name:'DATE', cat:'日期时间', desc:'把年、月、日三个数字组合成日期。', search:'date 组合日期 年月日',
  syntax:'DATE(年, 月, 日)',
  params:[['年','年份数字'],['月','月份数字'],['日','日数字']],
@@ -865,6 +878,78 @@ const SCENARIOS = [
  steps:['COUNTIF(C2:C31, "缺勤") 数缺勤次数','算缺勤率：=缺勤次数/总天数 并设百分比格式','通配符统计：COUNTIF(A:A, "迟到*") 数所有迟到记录','多条件（如 8 月+缺勤）用 COUNTIFS'],
  alts:['=COUNTIFS($B$1:$G$1, "8月", B2:G2, "缺勤")'],
  funcs:['countif','countifs'], lesson:'l5'},
+{id:'sc-dup', cat:'办公通用', title:'标记重复项（找出重复的姓名/编号）', keywords:['重复','查重','重复项','重名','是否重复','重复标记'],
+ formula:'=IF(COUNTIF($A$2:$A$100, A2)>1, "重复", "正常")',
+ why:'COUNTIF 数出这个值在全列出现几次，大于 1 就是重复，IF 输出标记。区域加 $ 锁死，向下拖不会错。',
+ steps:['COUNTIF($A$2:$A$100, A2)：统计 A2 在整列出现几次','大于 1 说明有重复，IF 显示「重复」，否则「正常」','区域必须 $ 绝对引用（按 F4）','标完后配合筛选功能，一键筛出所有重复行'],
+ alts:['=IF(COUNTIF($A$2:$A$100, A2)>1, "重复", "")'],
+ funcs:['countif','if'], lesson:'l5'},
+{id:'sc-lottery', cat:'办公通用', title:'随机抽签 / 抽奖选人', keywords:['随机','抽签','抽奖','抽人','摇号','随机选'],
+ formula:'=INDEX(A:A, RANDBETWEEN(2, COUNTA(A:A)))',
+ why:'COUNTA 数出名单总人数，RANDBETWEEN 在名单范围内随机一个行号，INDEX 取出对应名字。按 F9 就重新抽一次。',
+ steps:['名单放 A 列（A1 是标题）','COUNTA(A:A) 自动算出名单行数','RANDBETWEEN(2, 人数)：从第 2 行到最后一行的随机行号','INDEX 取出该行名字；需要固定结果就复制粘贴成值'],
+ alts:['=INDEX(A:A, RANDBETWEEN(2, COUNTA(A:A)))'],
+ funcs:['index','randbetween','counta'], lesson:''},
+{id:'sc-fuzzy', cat:'办公通用', title:'记不全名字的模糊查找（关键字/包含匹配）', keywords:['模糊','包含','记不全','部分','关键字','通配符','含某字'],
+ formula:'=VLOOKUP("*"&E1&"*", A:C, 2, 0)',
+ why:'VLOOKUP 支持通配符，* 表示任意字符。把关键字前后包上 *，就变成「包含」查找，只记得一个字也能查到。',
+ steps:['E1 放你记得的部分，比如「张」','"*"&E1&"*" 拼出「包含张」的匹配模式','返回第 2 列信息，第 4 个参数仍是 0','注意：只返回第一个匹配的行，多人同姓时用 INDEX+MATCH 列出来'],
+ alts:['=INDEX(B:B, MATCH("*"&E1&"*", A:A, 0))'],
+ funcs:['vlookup','index','match'], lesson:'l4'},
+{id:'sc-split2', cat:'办公通用', title:'拆分「姓名-手机号」这类数据', keywords:['拆分','分隔符','名字手机号','分开','提取姓名','提取电话','分成两列'],
+ formula:'=LEFT(A2, FIND("-", A2)-1)',
+ why:'FIND 找到分隔符 - 的位置，LEFT 取它前面的内容（姓名），MID 取它后面的内容（手机号），两条公式一配就拆开了。',
+ steps:['姓名：=LEFT(A2, FIND("-",A2)-1)','手机号：=MID(A2, FIND("-",A2)+1, 11)','分隔符是别的符号就改引号里的 -','找不到分隔符会报 #VALUE!，可加 IFERROR 兜底'],
+ alts:['=MID(A2, FIND("-", A2)+1, 11)'],
+ funcs:['left','mid','find'], lesson:'l6'},
+{id:'sc-trim-match', cat:'办公通用', title:'数据带空格导致匹配不上（清理后匹配）', keywords:['空格','匹配不上','trim','清理','格式不一致','#n/a'],
+ formula:'=VLOOKUP(TRIM(E1), A:B, 2, 0)',
+ why:'从系统导出的名字常带隐藏空格，VLOOKUP 直接 #N/A。TRIM 先把查找值首尾空格清掉再查，匹配成功率大增。',
+ steps:['E1 是要查的名字，TRIM(E1) 去掉首尾空格','若整列都有空格，先加辅助列 =TRIM(A2)，再复制粘贴成值','查找值和数据列格式要一致（都是文本）','还是失败就用 SUBSTITUTE(A2," ","") 去掉中间空格'],
+ alts:['=VLOOKUP(SUBSTITUTE(E1," ",""), A:B, 2, 0)'],
+ funcs:['vlookup','trim','substitute'], lesson:'l6'},
+{id:'sc-running', cat:'财务统计', title:'累计求和（余额/流水滚动合计）', keywords:['累计','余额','结余','流水','累计求和','滚动','running'],
+ formula:'=SUM($B$2:B2)',
+ why:'起点锁死、终点随行号变化，SUM 自然变成「从第一行累加到当前行」的滚动合计，做收支余额表必备。',
+ steps:['$B$2 锁死起点，B2 随行号变化','向下拖：第 5 行自动变成 SUM($B$2:B5)','没数据时想显示空白：=IF(B2="","",SUM($B$2:B2))','配合日期排序就是流水余额表'],
+ alts:['=IF(B2="", "", SUM($B$2:B2))'],
+ funcs:['sum','if'], lesson:'l2'},
+{id:'sc-profit-rate', cat:'财务统计', title:'计算毛利率 / 利润率', keywords:['毛利率','利润率','利润','成本','售价','毛利'],
+ formula:'=IFERROR((B2-C2)/B2, 0)',
+ why:'毛利 = 售价 - 成本，利润率 = 毛利 ÷ 售价。IFERROR 兜底售价为空时的 #DIV/0!。',
+ steps:['B2 售价、C2 成本','(B2-C2)/B2 得到毛利率（小数）','IFERROR 防止空值报错','单元格格式设为百分比，显示 35.6%'],
+ alts:['=TEXT(IFERROR((B2-C2)/B2, 0), "0.0%")'],
+ funcs:['iferror','text'], lesson:'l2'},
+{id:'sc-tax2', cat:'财务统计', title:'工资个税快速估算（5000 起征点）', keywords:['个税','税','工资','扣税','所得税','起征','计算税'],
+ formula:'=IF(B2<=5000, 0, ROUND((B2-5000)*0.1-210, 2))',
+ why:'简化版按 10% 档快速估算：超过 5000 的部分乘税率再减速算扣除数。要精确报税请用官方税率表配 VLOOKUP。',
+ steps:['B2 是税前工资（假设已扣五险一金）','(B2-5000) 是应纳税所得额','乘 0.1 减 210（速算扣除数），ROUND 保留两位','精确版：建「级距-税率」表用 VLOOKUP 近似匹配，改政策只改表'],
+ alts:['=ROUND(B2*VLOOKUP(B2-5000, 税率表!A:B, 2, 1)-VLOOKUP(B2-5000, 税率表!A:C, 3, 1), 2)'],
+ funcs:['if','round','vlookup'], lesson:'l3'},
+{id:'sc-tax3', cat:'财务统计', title:'价税分离（含税价转不含税价）', keywords:['价税','不含税','含税','增值税','开票','13%','税率'],
+ formula:'=ROUND(B2/1.13, 2)',
+ why:'增值税税率 13% 时，不含税价 = 含税价 ÷ 1.13。ROUND 保留两位小数，开票对账常用。',
+ steps:['B2 是含税价','除以 1.13（13% 税率）得到不含税价','税额 = 含税价 - 不含税价','税率不同改除数：9% 用 1.09，3% 用 1.03'],
+ alts:['=ROUND(B2-B2/1.13, 2)（直接算税额）'],
+ funcs:['round'], lesson:'l2'},
+{id:'sc-overtime', cat:'财务统计', title:'计算加班时长 / 工时（打卡时间）', keywords:['加班','工时','时长','打卡','上下班','考勤时间','小时'],
+ formula:'=IF(C2>B2, (C2-B2)*24-1, 0)',
+ why:'时间本质是小数，相减后乘 24 就是小时数；减 1 小时午休得到纯工时。',
+ steps:['B2 上班、C2 下班（都要时间格式）','(C2-B2)*24 得到小时数','减 1 小时午休时间','跨天打卡（22:00-次日6:00）需额外判断，或用公式拆分'],
+ alts:['=(C2-B2)*24'],
+ funcs:['if'], lesson:''},
+{id:'sc-excellent-rate', cat:'教学统计', title:'统计优秀率 / 优良率', keywords:['优秀率','优良率','90分','比例','优秀','及格率类似'],
+ formula:'=TEXT(COUNTIF(B:B, ">=90")/COUNTA(B:B), "0.0%")',
+ why:'优秀人数 ÷ 总人数：COUNTIF 数 90 分以上，COUNTA 数总人数，TEXT 直接转成百分比显示。',
+ steps:['COUNTIF(B:B, ">=90") 数优秀人数','COUNTA(B:B) 数参考总人数','相除得到比例，TEXT 显示 0.0%','把 90 改成 80 就是优良率'],
+ alts:['=COUNTIF(B:B, ">=90")/COUNTA(B:B)（单元格设百分比格式）'],
+ funcs:['countif','counta','text'], lesson:'l5'},
+{id:'sc-id-check', cat:'教学统计', title:'校验身份证号位数是否正确（数据质检）', keywords:['身份证','校验','位数','18位','检查','数据质量','录错'],
+ formula:'=IF(LEN(A2)=18, "正常", "异常")',
+ why:'身份证标准为 18 位，LEN 一数就知道有没有录错，配合筛选快速定位脏数据。',
+ steps:['LEN(A2) 返回字符数','等于 18 显示「正常」，否则「异常」','老系统可能有 15 位旧号码，可加判断 IF(OR(LEN(A2)=15,LEN(A2)=18),...)','配合条件格式把「异常」标红，一眼看到问题行'],
+ alts:['=IF(OR(LEN(A2)=15, LEN(A2)=18), "正常", "异常")'],
+ funcs:['len','if'], lesson:'l6'},
 /*__SCENARIOS__*/
 ];
 const LESSONS = [
@@ -1083,6 +1168,7 @@ function renderLib(){
   $("#fn-count").textContent=FUNCTIONS.length;
   renderFnGrid();
 }
+let fnSel=null;
 function renderFnGrid(){
   const q=fnQ.toLowerCase();
   const list=FUNCTIONS.filter(f=>{
@@ -1090,35 +1176,47 @@ function renderFnGrid(){
     if(!q) return true;
     return (f.name+f.desc+f.search+f.cat).toLowerCase().includes(q);
   });
-  $("#fn-grid").innerHTML=list.length?`<div class="flist">${list.map(fnRow).join("")}</div>`:`<div class="empty">没有找到匹配的函数</div>`;
+  $("#fn-list").innerHTML=list.length?list.map(fnItem).join(""):`<div class="fn-empty">没有找到匹配的函数，换个关键词试试</div>`;
+  if(fnSel && list.some(f=>f.id===fnSel)){
+    renderFnDetail(fnSel);
+  }else if(list.length){
+    selectFn(list[0].id);
+  }else{
+    $("#fn-detail").innerHTML="";
+  }
 }
 function fnCatTag(cat){ return cat==="查找引用"?"b":cat==="财务"?"o":"g"; }
-function fnRow(f){
-  const ex=f.exNote?`<div class="exnote">💬 ${esc(f.exNote)}</div>`:"";
-  return `<div class="frow" id="fc-${f.id}" onclick="toggleFn('${f.id}')">
-    <div class="frow-h">
-      <span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span>
-      <span class="fn-name">${f.name}</span>
-      <span class="fn-desc">${esc(f.desc)}</span>
-      <span class="fchev">▾</span>
-    </div>
-    <div class="frow-detail">
-      <div class="dsec"><span class="dlabel">语法</span><div>${fmlCode(f.syntax)}</div></div>
-      <div class="dsec"><span class="dlabel">参数说明</span>${fmtParams(f.params)}</div>
-      <div class="dsec"><span class="dlabel">示例</span><div>${fmlCode(f.example)}</div>${ex}</div>
-      ${f.pitfall?`<div class="warn" style="margin:0 0 12px">⚠️ 常见坑：${esc(f.pitfall)}</div>`:""}
-      ${f.better?`<div class="ok" style="margin:0">✨ 更优方案：${esc(f.better)}</div>`:""}
-    </div>
+function fnItem(f){
+  return `<div class="fn-item ${fnSel===f.id?"sel":""}" id="fc-${f.id}" onclick="selectFn('${f.id}')">
+    <span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span>
+    <span class="fn-name">${f.name}</span>
+    <span class="fn-desc">${esc(f.desc)}</span>
   </div>`;
 }
-function toggleFn(id){
-  const c=$("#fc-"+id);
-  if(!c) return;
-  const wasOpen=c.classList.contains("open");
-  document.querySelectorAll("#fn-grid .frow.open").forEach(r=>{ if(r!==c) r.classList.remove("open"); });
-  c.classList.toggle("open",!wasOpen);
+function selectFn(id){
+  fnSel=id;
+  document.querySelectorAll("#fn-list .fn-item").forEach(r=>r.classList.toggle("sel", r.id==="fc-"+id));
+  renderFnDetail(id);
+  if(window.innerWidth<821){
+    const det=$("#fn-detail");
+    if(det) det.scrollIntoView({behavior:"smooth",block:"start"});
+  }
 }
-window.toggleFn=toggleFn;
+function renderFnDetail(id){
+  const f=FUNCTIONS.find(x=>x.id===id);
+  const box=$("#fn-detail");
+  if(!f){ box.innerHTML=""; return; }
+  const ex=f.exNote?`<div class="exnote">💬 ${esc(f.exNote)}</div>`:"";
+  box.innerHTML=`<div class="card">
+    <div class="fhead"><span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span><h3>${f.name}</h3></div>
+    <p class="hint" style="margin-bottom:14px">${esc(f.desc)}</p>
+    <div class="dsec"><span class="dlabel">语法</span><div>${fmlCode(f.syntax)}</div></div>
+    <div class="dsec"><span class="dlabel">参数说明</span>${fmtParams(f.params)}</div>
+    <div class="dsec"><span class="dlabel">示例</span><div>${fmlCode(f.example)}</div>${ex}</div>
+    ${f.pitfall?`<div class="warn" style="margin:0 0 12px">⚠️ 常见坑：${esc(f.pitfall)}</div>`:""}
+    ${f.better?`<div class="ok" style="margin:0">✨ 更优方案：${esc(f.better)}</div>`:""}
+  </div>`;
+}
 $("#fn-in").addEventListener("input",e=>{fnQ=e.target.value.trim();renderFnGrid();});
 
 /* ================= 分步教学 ================= */
@@ -1277,7 +1375,7 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("[data-copy]");
   if(c){ copyText(c.dataset.copy,c); return; }
   const g=e.target.closest("[data-go]");
-  if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){toggleFn(g.dataset.fn);el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
+  if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){selectFn(g.dataset.fn);el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
 });
 
 /* ================= 启动 ================= */
