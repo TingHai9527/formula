@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel / WPS 公式小助手</title>
+<style>
+:root{
+  --green:#107c41; --green-d:#0a5c31; --green-l:#e8f3ec;
+  --blue:#0b5cad; --blue-l:#e8f1fb;
+  --orange:#b45309; --orange-l:#fdf3e3;
+  --red:#c0392b; --red-l:#fdeceb;
+  --ink:#1f2937; --ink2:#4b5563; --ink3:#9ca3af;
+  --line:#e5e7eb; --bg:#f4f6f5; --card:#ffffff;
+  --code-bg:#f7f8f7;
+  --shadow:0 1px 3px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05);
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.65}
+a{color:var(--blue);text-decoration:none}
+code,.code{font-family:Consolas,"Courier New",monospace}
+button{font-family:inherit;cursor:pointer}
+
+/* ===== 顶栏 ===== */
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.head-in{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;user-select:none}
+.logo-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--green),#35b068);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;font-style:italic;box-shadow:0 2px 6px rgba(16,124,65,.35)}
+.logo h1{font-size:19px;font-weight:700}
+.logo small{display:block;font-size:11.5px;color:var(--ink3);font-weight:400}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:transparent;padding:8px 14px;border-radius:8px;font-size:14px;color:var(--ink2);font-weight:500}
+nav button:hover{background:#f0f2f1}
+nav button.on{background:var(--green);color:#fff;box-shadow:0 2px 6px rgba(16,124,65,.3)}
+
+main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
+.tab{display:none}
+.tab.on{display:block}
+
+/* ===== 通用组件 ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h3{font-size:16px;margin-bottom:8px}
+.hint{font-size:13px;color:var(--ink2)}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;margin-right:6px;vertical-align:middle}
+.tag.g{background:var(--green-l);color:var(--green-d)}
+.tag.b{background:var(--blue-l);color:var(--blue)}
+.tag.o{background:var(--orange-l);color:var(--orange)}
+.tag.r{background:var(--red-l);color:var(--red)}
+.tag.gray{background:#eef0ef;color:var(--ink2)}
+.fml{display:inline-block;background:var(--code-bg);border:1px solid var(--line);border-radius:7px;padding:2px 9px;font-size:13.5px;color:#0a5c31;font-weight:600;word-break:break-all}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font-size:13.5px;color:var(--ink2);transition:all .15s}
+.btn:hover{border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{background:var(--green-d);color:#fff}
+.btn.sm{padding:3px 10px;font-size:12.5px}
+.search-row{display:flex;gap:10px;flex-wrap:wrap}
+.search-row input{flex:1;min-width:220px;border:2px solid var(--line);border-radius:10px;padding:12px 16px;font-size:15px;outline:none;transition:border .2s}
+.search-row input:focus{border-color:var(--green)}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 14px;font-size:13px;color:var(--ink2);transition:all .15s}
+.chip:hover{border-color:var(--green);color:var(--green-d)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.sec-title{font-size:15px;font-weight:700;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--green)}
+.empty{padding:36px;text-align:center;color:var(--ink3);font-size:14px}
+.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.tbl th{background:var(--green-l);color:var(--green-d);font-weight:600}
+.tbl tr:nth-child(even) td{background:#fafbfa}
+.notice{background:var(--orange-l);border-left:4px solid var(--orange);border-radius:6px;padding:10px 14px;font-size:13.5px;color:#7c4a03;margin:10px 0}
+.ok{background:var(--green-l);border-left:4px solid var(--green);border-radius:6px;padding:10px 14px;font-size:13.5px;color:var(--green-d);margin:10px 0}
+.warn{background:var(--red-l);border-left:4px solid var(--red);border-radius:6px;padding:10px 14px;font-size:13.5px;color:#7c2d12;margin:10px 0}
+.copy{float:right;margin-left:8px}
+.steps{counter-reset:st}
+.steps li{list-style:none;position:relative;padding:0 0 12px 34px;counter-increment:st;font-size:14px}
+.steps li::before{content:counter(st);position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;background:var(--green-l);color:var(--green-d);font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.steps li::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--line)}
+.steps li:last-child::after{display:none}
+
+/* ===== 首页 ===== */
+.hero{background:linear-gradient(135deg,#0d7a3f,#2ea860);border-radius:16px;color:#fff;padding:34px 30px;margin-bottom:20px;box-shadow:0 8px 24px rgba(16,124,65,.25)}
+.hero h2{font-size:26px;font-weight:700;margin-bottom:8px}
+.hero p{font-size:14.5px;opacity:.92;margin-bottom:18px}
+.hero .search-row input{border:0;border-radius:10px;padding:13px 18px;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.hero .search-row input:focus{outline:3px solid rgba(255,255,255,.4)}
+.hero .btn.pri{background:#fff;color:var(--green-d);border:0;font-weight:600;padding:13px 26px;border-radius:10px}
+.hero .btn.pri:hover{background:#f0fbf4}
+.hot{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hot span{font-size:13px;opacity:.85}
+.hot .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff}
+.hot .chip:hover{background:rgba(255,255,255,.28)}
+.s-card .fhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.s-card h3{font-size:16.5px;margin:0}
+.why{background:var(--green-l);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--green-d);margin:10px 0}
+.alt{font-size:13px;color:var(--ink2);margin-top:8px}
+.alt b{color:var(--ink)}
+.s-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ===== 函数百科 ===== */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.fcard{border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:16px;box-shadow:var(--shadow);cursor:pointer;transition:border .15s,transform .15s}
+.fcard:hover{border-color:var(--green);transform:translateY(-2px)}
+.fcard .fn{font-size:17px;font-weight:700;color:var(--green-d);font-family:Consolas,monospace}
+.fcard p{font-size:13px;color:var(--ink2);margin:6px 0 8px;min-height:40px}
+.fdetail{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none;font-size:13.5px}
+.fcard.open .fdetail{display:block}
+.fdetail .row{display:flex;gap:8px;margin-bottom:6px}
+.fdetail .row b{min-width:64px;color:var(--ink2);font-weight:600}
+.fdetail .params{margin:8px 0}
+.fdetail .params li{margin-left:18px;font-size:13px;padding:2px 0}
+.arrow{float:right;color:var(--ink3);font-size:13px;font-weight:400}
+
+/* ===== 教学 ===== */
+.lesson-wrap{display:flex;gap:16px;align-items:flex-start}
+.lnav{width:250px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:74px}
+.lnav .lt{background:var(--green);color:#fff;padding:10px 14px;font-weight:600;font-size:14px}
+.lnav button{display:flex;gap:10px;width:100%;border:0;background:transparent;padding:10px 14px;font-size:13.5px;text-align:left;border-bottom:1px solid #f1f3f2;color:var(--ink2)}
+.lnav button:hover{background:var(--green-l)}
+.lnav button.on{background:var(--green-l);color:var(--green-d);font-weight:600}
+.lnav button .no{width:22px;height:22px;border-radius:50%;background:#eef0ef;color:var(--ink2);font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:600}
+.lnav button.on .no{background:var(--green);color:#fff}
+.lnav button.done .no{background:var(--green-l);color:var(--green-d)}
+.lcontent{flex:1;min-width:0}
+.lcontent h2{font-size:21px;margin-bottom:4px}
+.lmeta{font-size:13px;color:var(--ink3);margin-bottom:16px}
+.lsec{margin-bottom:20px}
+.lsec h4{font-size:15.5px;margin-bottom:8px;padding-left:10px;border-left:4px solid var(--green)}
+.lsec p{margin-bottom:8px;font-size:14.5px}
+.lsec .ex{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;font-size:13.5px}
+.lsec .ex .f{font-size:14px;font-weight:600;color:var(--green-d);margin:4px 0}
+.lsec .ex .r{color:var(--ink2);font-size:13px}
+.navbtns{display:flex;justify-content:space-between;margin-top:20px}
+
+/* ===== 解释器 ===== */
+#pa-in{width:100%;min-height:110px;border:2px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;font-family:Consolas,monospace;outline:none;resize:vertical}
+#pa-in:focus{border-color:var(--green)}
+.samples{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.samples button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-item{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.pa-item .ph{font-size:14px;font-weight:700;margin-bottom:6px}
+.pa-item .ph .f{color:var(--green-d);font-family:Consolas,monospace;background:var(--green-l);border-radius:5px;padding:1px 8px;font-size:13.5px}
+.pa-item .mean{font-size:13.5px;color:var(--ink2)}
+.pa-args{margin:8px 0 4px;border-left:3px solid var(--blue);padding-left:12px}
+.pa-args div{font-size:13.5px;margin:3px 0}
+.pa-args .ai{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;background:var(--blue-l);color:var(--blue);border-radius:50%;font-size:11px;font-weight:700;margin-right:6px}
+.trans{border:2px solid var(--green-l);background:var(--green-l);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--green-d);margin-top:14px}
+.errbox{border:1px solid #f1d5d3;background:var(--red-l);border-radius:10px;padding:12px 16px;margin-top:10px;font-size:13.5px;color:#7c2d12}
+
+footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3);text-align:center}
+
+@media(max-width:820px){
+  .lesson-wrap{flex-direction:column}
+  .lnav{width:100%;position:static;display:flex;flex-wrap:wrap}
+  .lnav .lt{width:100%}
+  .lnav button{width:50%}
+  nav{margin-left:0;width:100%;justify-content:center}
+  .hero h2{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <div class="logo">
+      <div class="logo-mark">fx</div>
+      <div>
+        <h1>公式小助手</h1>
+        <small>Excel 与 WPS 通用 · 推荐 · 讲解 · 教学</small>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="on" data-tab="home">🏠 场景推荐</button>
+      <button data-tab="lib">📚 函数百科</button>
+      <button data-tab="tutor">🎓 分步教学</button>
+      <button data-tab="parse">🔍 公式解释器</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 首页：场景推荐 ============ -->
+  <section class="tab on" id="tab-home">
+    <div class="hero">
+      <h2>不会写公式？描述你的需求试试</h2>
+      <p>例如：「根据姓名匹配成绩」「统计60分以上的人数」「计算贷款每月还款」……我会推荐最合适的公式，并一步一步教你。</p>
+      <div class="search-row">
+        <input id="q-in" type="text" placeholder="输入你想做的事，比如：根据姓名查找电话">
+        <button class="btn pri" id="q-btn">推荐公式</button>
+      </div>
+      <div class="hot" id="hot"></div>
+    </div>
+    <div id="s-results"></div>
+    <div id="s-all"></div>
+  </section>
+
+  <!-- ============ 函数百科 ============ -->
+  <section class="tab" id="tab-lib">
+    <div class="card">
+      <h3>函数百科</h3>
+      <p class="hint">共 <span id="fn-count"></span> 个常用函数，支持中文/英文搜索（如「查找」「vlookup」「条件求和」）。点击卡片展开参数、示例、常见坑和更优方案。</p>
+      <div class="search-row" style="margin-top:12px">
+        <input id="fn-in" type="text" placeholder="搜索函数或用途，如：vlookup / 条件求和 / 身份证">
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="fn-cats"></div>
+    </div>
+    <div class="fgrid" id="fn-grid"></div>
+  </section>
+
+  <!-- ============ 分步教学 ============ -->
+  <section class="tab" id="tab-tutor">
+    <div class="lesson-wrap">
+      <div class="lnav" id="lnav"></div>
+      <div class="lcontent" id="lcontent"></div>
+    </div>
+  </section>
+
+  <!-- ============ 公式解释器 ============ -->
+  <section class="tab" id="tab-parse">
+    <div class="card">
+      <h3>公式解释器</h3>
+      <p class="hint">把别人的公式（或自己写的公式）粘贴进来，一键拆解每个部分的作用，还能翻译成大白话。</p>
+      <div class="samples" id="pa-samples"></div>
+      <textarea id="pa-in" placeholder="示例：=IF(D2>=60,&quot;及格&quot;,&quot;不及格&quot;)"></textarea>
+      <div style="margin-top:10px"><button class="btn pri" id="pa-btn">🔍 解析公式</button></div>
+    </div>
+    <div id="pa-out"></div>
+  </section>
+</main>
+
+<footer>公式小助手 · 单文件离线工具，双击即可使用 · 适用 Excel 2016+ 与 WPS 最新版（XLOOKUP / TEXTJOIN / IFS 等新函数需较新版本）</footer>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+const FUNCTIONS = [
+/*__FUNCTIONS_A__*/
+{id:'vlookup', name:'VLOOKUP', cat:'查找引用', desc:'按首列查找内容，返回同行指定列的值。最常用的「查表」函数。', search:'查找 匹配 根据 对应 查表 垂直 vlookup',
+ syntax:'VLOOKUP(查找值, 区域, 列序数, 匹配方式)',
+ params:[['查找值','要查找的内容，如某个姓名或编号（通常引用一个单元格）'],['区域','包含查找列和结果列的表格区域，查找列必须位于区域第一列'],['列序数','结果在区域中的第几列（从1开始数）'],['匹配方式','填 0 表示精确匹配（推荐），填 1 或省略表示近似匹配']],
+ example:'=VLOOKUP(A2, 员工表!A:C, 3, 0)', exNote:'在「员工表」第一列找 A2 的姓名，返回第 3 列（如电话）的内容，0 表示精确匹配。',
+ pitfall:'1) 查找值必须存在于区域第一列；2) 区域必须用绝对引用（$A$2:$C$100），否则向下拖动公式区域会跑偏；3) 查找值与表中格式不一致（文本/数字）会返回 #N/A；4) 匹配方式写成 1 但数据未排序会得到错值。',
+ better:'要求更灵活的多列查找可用 INDEX+MATCH；新版 Excel/WPS 直接用 XLOOKUP，无需数列号，不怕中间插入列。'},
+{id:'hlookup', name:'HLOOKUP', cat:'查找引用', desc:'按首行查找，返回同列指定行的值。VLOOKUP 的横向版本。', search:'横向 查找 hlookup',
+ syntax:'HLOOKUP(查找值, 区域, 行序数, 匹配方式)',
+ params:[['查找值','要查找的内容'],['区域','包含查找行和结果行的区域，查找行必须是第一行'],['行序数','结果在区域中的第几行'],['匹配方式','0 为精确匹配，1 为近似匹配']],
+ example:'=HLOOKUP(B1, A1:F3, 3, 0)', exNote:'在第一行找 B1 的值，返回第 3 行的对应值。用于表头横向排列的数据。',
+ pitfall:'数据横排才用 HLOOKUP；大部分表格是竖排，优先考虑 VLOOKUP。',
+ better:'新版可用 XLOOKUP，语法更简单。'},
+{id:'xlookup', name:'XLOOKUP', cat:'查找引用', desc:'新版全能查找函数：正向、反向、多条件都能查，找不到还能自定义提示。', search:'xlookup 新版 查找 万能',
+ syntax:'XLOOKUP(查找值, 查找列, 返回列, [找不到时返回], [匹配方式])',
+ params:[['查找值','要查找的内容'],['查找列','在哪个区域找（可以不是第一列）'],['返回列','返回哪个区域的值（可以在查找列左边）'],['找不到时返回','可选，如"未找到"，查找失败时显示'],['匹配方式','可选，0 为精确匹配（默认）']],
+ example:'=XLOOKUP(A2, 表1!B:B, 表1!A:A, "未找到")', exNote:'在 B 列找 A2，返回 A 列对应值（反向查找），找不到显示「未找到」。',
+ pitfall:'需要 Excel 2021 / Microsoft 365 或 WPS 较新版本才支持；老版本会报 #NAME?。',
+ better:'如果同事用老版本，退回 VLOOKUP 或 INDEX+MATCH 更稳妥。'},
+{id:'index', name:'INDEX', cat:'查找引用', desc:'按行号、列号从区域中取出对应位置的值。', search:'index 位置 行列 取值',
+ syntax:'INDEX(区域, 行号, [列号])',
+ params:[['区域','要在哪个区域取数'],['行号','第几行（从1开始）'],['列号','可选，第几列；只有一列时可省略']],
+ example:'=INDEX(A1:C10, 3, 2)', exNote:'返回 A1:C10 中第 3 行第 2 列的值。',
+ pitfall:'行号列号超出区域范围会返回 #REF!。',
+ better:'INDEX 常与 MATCH 组合，实现比 VLOOKUP 更灵活的查找。'},
+{id:'match', name:'MATCH', cat:'查找引用', desc:'返回查找值在区域中的位置（第几个），常与 INDEX 搭配。', search:'match 位置 第几个 查找',
+ syntax:'MATCH(查找值, 区域, 匹配方式)',
+ params:[['查找值','要查找的内容'],['区域','单行或单列区域'],['匹配方式','0 精确匹配（推荐），1 升序近似，-1 降序近似']],
+ example:'=MATCH("张三", A1:A10, 0)', exNote:'返回「张三」在 A1:A10 中是第几个。',
+ pitfall:'MATCH 返回的是位置不是值，很多人第一步容易混淆。',
+ better:'INDEX+MATCH 组合可任意方向查找：INDEX(结果列, MATCH(查找值, 查找列, 0))。'},
+{id:'offset', name:'OFFSET', cat:'查找引用', desc:'以某单元格为起点，偏移指定行数列数后返回区域。动态引用神器。', search:'offset 偏移 动态区域',
+ syntax:'OFFSET(起点, 偏移行, 偏移列, [高度], [宽度])',
+ params:[['起点','偏移的基准单元格'],['偏移行','向下移几行（负数向上）'],['偏移列','向右移几列（负数向左）'],['高度','可选，取几行'],['宽度','可选，取几列']],
+ example:'=SUM(OFFSET(A1, 1, 0, 10, 1))', exNote:'从 A1 下移 1 行起，取 10 行 1 列求和，实现动态区域统计。',
+ pitfall:'OFFSET 是易失函数，数据量大时会拖慢表格速度。',
+ better:'需要动态求和时，也可用 SUM+INDEX 或 SUMIFS 代替，更稳定。'},
+{id:'indirect', name:'INDIRECT', cat:'查找引用', desc:'把文本变成单元格引用，实现跨表、动态引用。', search:'indirect 文本引用 跨表 动态',
+ syntax:'INDIRECT(引用文本)',
+ params:[['引用文本','如 "A1" 或 "1月!A1"（工作表名可用引号拼接）']],
+ example:'=SUM(INDIRECT(A1&"!B:B"))', exNote:'A1 填工作表名（如"1月"），公式就汇总该表的 B 列，切换表名即可切换数据源。',
+ pitfall:'文本写错工作表名会返回 #REF!；INDIRECT 也是易失函数，慎用于大数据量。',
+ better:'能直接引用就尽量直接引用，INDIRECT 只在需要动态切换表名时使用。'},
+{id:'lookup', name:'LOOKUP', cat:'查找引用', desc:'向量式查找，找不到时返回最接近的小值。老函数，灵活但难掌握。', search:'lookup 模糊 查找',
+ syntax:'LOOKUP(查找值, 查找向量, 结果向量)',
+ params:[['查找值','要查找的内容'],['查找向量','单行或单列区域，必须升序排列'],['结果向量','与查找向量同长度的结果区域']],
+ example:'=LOOKUP(B2, {0;60;80}, {"差";"中";"优"})', exNote:'成绩 0-59 显示「差」，60-79 显示「中」，80 及以上显示「优」。',
+ pitfall:'查找向量必须升序排列，否则结果错乱。',
+ better:'成绩分档更推荐用 VLOOKUP 近似匹配或 IFS，可读性更好。'},
+{id:'if', name:'IF', cat:'逻辑判断', desc:'根据条件返回不同结果，Excel 公式的灵魂。', search:'if 如果 判断 条件 是否',
+ syntax:'IF(条件, 成立时返回, 不成立时返回)',
+ params:[['条件','逻辑判断，如 A1>60、B2="是"'],['成立时返回','条件为真时显示的内容'],['不成立时返回','条件为假时显示的内容']],
+ example:'=IF(D2>=60, "及格", "不及格")', exNote:'D2 大于等于 60 显示「及格」，否则显示「不及格」。',
+ pitfall:'1) 文本必须加英文双引号，中文引号会报错；2) 多重条件用 AND/OR 或 IFS 更清晰，别堆十几层 IF。',
+ better:'多层判断用 IFS 更简洁；不同档位计算用 VLOOKUP 近似匹配更灵活。'},
+{id:'ifs', name:'IFS', cat:'逻辑判断', desc:'多条件判断，依次检查条件，返回第一个成立的结果。IF 嵌套的替代品。', search:'ifs 多条件 多重判断',
+ syntax:'IFS(条件1, 结果1, 条件2, 结果2, ...)',
+ params:[['条件1','第一个判断条件'],['结果1','条件1成立时返回'],['条件2','第二个判断条件'],['结果2','条件2成立时返回']],
+ example:'=IFS(A1>=90,"优", A1>=80,"良", A1>=60,"中", TRUE,"差")', exNote:'按分数从高到低判断，最后一个 TRUE 相当于「否则」。',
+ pitfall:'所有条件都不成立时返回 #N/A，记得用 TRUE 兜底；需要较新版本软件。',
+ better:'区间分档也可用 VLOOKUP(分数, 档位表, 2, 1) 实现，改档位只需改表，不用改公式。'},
+{id:'and', name:'AND', cat:'逻辑判断', desc:'所有条件都成立才返回 TRUE，多用于 IF 里表示「且」。', search:'and 且 同时 全部满足',
+ syntax:'AND(条件1, 条件2, ...)',
+ params:[['条件1','第一个条件'],['条件2','第二个条件']],
+ example:'=IF(AND(A1>60, B1="在职"), "符合", "不符合")', exNote:'成绩大于 60 且状态为在职，两个同时满足才显示「符合」。',
+ pitfall:'AND 里的条件用逗号分隔；如果用错写成 A1>60,A1<90 是对的，但写成 60<A1<90 是错的。',
+ better:'条件较多时先写好判断行，再用 AND/OR 汇总，方便检查。'},
+{id:'or', name:'OR', cat:'逻辑判断', desc:'任一条件成立就返回 TRUE，多用于 IF 里表示「或」。', search:'or 或 任一',
+ syntax:'OR(条件1, 条件2, ...)',
+ params:[['条件1','第一个条件'],['条件2','第二个条件']],
+ example:'=IF(OR(A1="北京", A1="上海"), "一线", "其他")', exNote:'A1 是北京或上海，就显示「一线」。',
+ pitfall:'注意和 AND 的区别：OR 只要一个成立即为真。',
+ better:'多个取值判断可用 OR(A1={"北京","上海","广州"}) 简化（新版本支持）。'},
+{id:'not', name:'NOT', cat:'逻辑判断', desc:'取反：TRUE 变 FALSE，FALSE 变 TRUE。', search:'not 取反 非',
+ syntax:'NOT(条件)',
+ params:[['条件','任意逻辑判断']],
+ example:'=IF(NOT(A1="已完成"), "未完成", "")', exNote:'A1 不是「已完成」时显示「未完成」。',
+ pitfall:'日常用得少，多数场景用 <>（不等于）更直接。',
+ better:'等于判断用 =，不等于用 <>，不需要 NOT 的场景尽量直接写。'},
+{id:'iferror', name:'IFERROR', cat:'逻辑判断', desc:'公式出错时返回指定内容，让表格不再显示难看的错误值。', search:'iferror 错误 容错 找不到',
+ syntax:'IFERROR(公式, 出错时返回)',
+ params:[['公式','可能出错的公式，如 VLOOKUP 或除法'],['出错时返回','出错时显示的内容，如"未找到"、0 或空文本""']],
+ example:'=IFERROR(VLOOKUP(A2, B:D, 3, 0), "未找到")', exNote:'找不到时不再显示 #N/A，而是显示「未找到」。',
+ pitfall:'IFERROR 会吞掉所有错误（包括公式本身写错的报错），排查问题时先去掉它看原始错误。',
+ better:'只想拦截 #N/A（查找失败）用 IFNA 更精准，不会掩盖其他错误。'},
+{id:'ifna', name:'IFNA', cat:'逻辑判断', desc:'只在 #N/A 错误时返回指定内容，其余错误照常显示。', search:'ifna 容错 查找',
+ syntax:'IFNA(公式, 找不到时返回)',
+ params:[['公式','可能返回 #N/A 的公式'],['找不到时返回','查找失败时显示的内容']],
+ example:'=IFNA(XLOOKUP(A2, B:B, C:C), "无此人")', exNote:'只在「查无此人」时显示「无此人」，其他真实错误仍会暴露。',
+ pitfall:'IFNA 只拦 #N/A，VLOOKUP 因格式不一致报错时它拦不住，需先检查数据格式。',
+ better:'查找类公式用 IFNA，除法类用 IFERROR，各司其职。'},
+{id:'sum', name:'SUM', cat:'统计求和', desc:'对数字求和，最基础最常用的函数。', search:'sum 求和 合计 总计 加',
+ syntax:'SUM(数字1, 数字2, ...) 或 SUM(区域)',
+ params:[['数字1','数字、单元格或区域，如 A1:A10'],['数字2','可继续添加多个参数']],
+ example:'=SUM(B2:B11)', exNote:'求 B2 到 B11 的合计。',
+ pitfall:'文本格式的数字不会被求和（显示 0），先选中列检查格式；用 SUM 求和时单元格里的文字会被忽略。',
+ better:'不连续区域用逗号分隔：SUM(A1:A10, C1:C10)；需要条件求和见 SUMIF/SUMIFS。'},
+{id:'sumif', name:'SUMIF', cat:'统计求和', desc:'对满足单个条件的区域求和，如「按部门求和」。', search:'sumif 条件求和 按条件 求和',
+ syntax:'SUMIF(条件区域, 条件, [求和区域])',
+ params:[['条件区域','用来判断是否满足条件的区域'],['条件','如 "销售部"、">100"、A1'],['求和区域','可选；不填则对条件区域本身求和']],
+ example:'=SUMIF(B:B, "销售部", C:C)', exNote:'B 列是「销售部」的行，把对应的 C 列数值加起来。',
+ pitfall:'1) 条件里的文本要加英文引号；2) 条件区域和求和区域必须等长；3) 通配符：* 表示任意字符，？表示单个字符。',
+ better:'两个以上条件用 SUMIFS（注意 SUMIFS 里求和区域放最前面，别和 SUMIF 弄混）。'},
+{id:'sumifs', name:'SUMIFS', cat:'统计求和', desc:'对满足多个条件的区域求和，如「华东区、销售部、3月」一起筛。', search:'sumifs 多条件求和 满足多个',
+ syntax:'SUMIFS(求和区域, 条件区域1, 条件1, 条件区域2, 条件2, ...)',
+ params:[['求和区域','要加总的数值区域（放第一个！）'],['条件区域1','第一个条件要判断的区域'],['条件1','第一个条件，如 "销售部"、">60"'],['条件区域2','第二个条件区域'],['条件2','第二个条件']],
+ example:'=SUMIFS(C:C, A:A, "销售部", B:B, ">1000")', exNote:'A 列是销售部、且 B 列大于 1000 的行，把 C 列加起来。',
+ pitfall:'参数顺序和 SUMIF 相反（求和区域在前），这是新手最常见的错误。',
+ better:'条件里可以用单元格引用拼通配符，如 "*"&E1&"*" 实现包含匹配。'},
+{id:'count', name:'COUNT', cat:'统计求和', desc:'统计区域里数字的个数（忽略文本和空单元格）。', search:'count 数字个数 统计 数量',
+ syntax:'COUNT(值1, 值2, ...)',
+ params:[['值1','单元格或区域']],
+ example:'=COUNT(A1:A10)', exNote:'统计 A1:A10 里有多少个数字。',
+ pitfall:'COUNT 只数数字；数非空文本单元格要用 COUNTA。',
+ better:'按条件数个数用 COUNTIF/COUNTIFS。'},
+{id:'counta', name:'COUNTA', cat:'统计求和', desc:'统计非空单元格的个数（文本、数字都算）。', search:'counta 非空 人数 个数',
+ syntax:'COUNTA(区域)',
+ params:[['区域','要统计的区域']],
+ example:'=COUNTA(B2:B100)', exNote:'统计 B 列有多少个非空单元格（常用于算报名人数）。',
+ pitfall:'看起来「空白」但包含空格或公式返回 "" 的单元格会被 COUNTA 算进去。',
+ better:'统计数字用 COUNT，统计非空用 COUNTA，统计空白用 COUNTBLANK。'},
+{id:'countif', name:'COUNTIF', cat:'统计求和', desc:'统计满足单个条件的单元格个数，如「60分以上有几人」。', search:'countif 条件计数 个数 人数 多少',
+ syntax:'COUNTIF(区域, 条件)',
+ params:[['区域','要统计的区域'],['条件','如 ">60"、张三、"缺勤"']],
+ example:'=COUNTIF(B2:B31, ">=60")', exNote:'统计 B 列大于等于 60 的人数。',
+ pitfall:'条件中的文本加英文引号；数字比较要写成 ">60" 这种带引号的形式。',
+ better:'多个条件用 COUNTIFS；需要按唯一值去重计数见 SUMPRODUCT 场景。'},
+{id:'countifs', name:'COUNTIFS', cat:'统计求和', desc:'统计同时满足多个条件的个数，如「一班及格人数」。', search:'countifs 多条件计数',
+ syntax:'COUNTIFS(区域1, 条件1, 区域2, 条件2, ...)',
+ params:[['区域1','第一个条件区域'],['条件1','第一个条件'],['区域2','第二个条件区域'],['条件2','第二个条件']],
+ example:'=COUNTIFS(A:A, "一班", B:B, ">=60")', exNote:'A 列是一班且 B 列大于等于 60 的人数。',
+ pitfall:'多个条件区域必须等长，否则返回 #VALUE!。',
+ better:'分数段统计（60-80 之间）：=COUNTIFS(B:B, ">60", B:B, "<80")。'},
+{id:'average', name:'AVERAGE', cat:'统计求和', desc:'求数字的平均值。', search:'average 平均 均值 均分',
+ syntax:'AVERAGE(区域)',
+ params:[['区域','要平均的数值区域']],
+ example:'=AVERAGE(B2:B31)', exNote:'求 B 列的平均分。',
+ pitfall:'AVERAGE 会忽略文本和空单元格；但 0 分会计入平均，求及格均分需注意。',
+ better:'条件平均用 AVERAGEIF/AVERAGEIFS；忽略 0 值平均可用 AVERAGEIF(区域, "<>0")。'},
+{id:'averageif', name:'AVERAGEIF', cat:'统计求和', desc:'对满足单个条件的数值求平均。', search:'averageif 条件平均',
+ syntax:'AVERAGEIF(条件区域, 条件, [平均区域])',
+ params:[['条件区域','判断条件的区域'],['条件','如 "销售部"'],['平均区域','可选，要平均的区域']],
+ example:'=AVERAGEIF(A:A, "销售部", B:B)', exNote:'求销售部的平均销售额。',
+ pitfall:'条件区域与平均区域需等长；条件写法与 SUMIF 相同。',
+ better:'多条件平均用 AVERAGEIFS。'},
+{id:'averageifs', name:'AVERAGEIFS', cat:'统计求和', desc:'对满足多个条件的数值求平均，如「一班男生的平均分」。', search:'averageifs 多条件平均',
+ syntax:'AVERAGEIFS(平均区域, 条件区域1, 条件1, ...)',
+ params:[['平均区域','要平均的数值区域（放第一个）'],['条件区域1','第一个条件区域'],['条件1','第一个条件']],
+ example:'=AVERAGEIFS(C:C, A:A, "一班", B:B, "男")', exNote:'A 列是一班且 B 列是男生的 C 列平均分。',
+ pitfall:'和 SUMIFS 一样，平均区域在第一位。',
+ better:'想算「去掉最高最低分」的平均可用 TRIMMEAN，更专业。'},
+{id:'max', name:'MAX', cat:'统计求和', desc:'返回一组数字中的最大值。', search:'max 最大 最高 最多',
+ syntax:'MAX(数字1, 数字2, ...) 或 MAX(区域)',
+ params:[['数字1','数字、单元格或区域']],
+ example:'=MAX(B2:B31)', exNote:'返回 B 列的最高分。',
+ pitfall:'MAX 忽略文本；要比较文本日期需先转为日期格式。',
+ better:'条件最大用 MAXIFS（新版本）；忽略错误值可用 AGGREGATE。'},
+{id:'min', name:'MIN', cat:'统计求和', desc:'返回一组数字中的最小值。', search:'min 最小 最低',
+ syntax:'MIN(数字1, 数字2, ...) 或 MIN(区域)',
+ params:[['数字1','数字、单元格或区域']],
+ example:'=MIN(B2:B31)', exNote:'返回 B 列的最低分。',
+ pitfall:'MIN 忽略文本；含 0 时返回 0，可用 MINIFS 过滤。',
+ better:'条件最小用 MINIFS（新版本）。'},
+{id:'large', name:'LARGE', cat:'统计求和', desc:'返回区域中第 K 大的值，如「第3名成绩」。', search:'large 第几大 前几名',
+ syntax:'LARGE(区域, K)',
+ params:[['区域','数据区域'],['K','第几大，1 就是最大']],
+ example:'=LARGE(B2:B31, 3)', exNote:'返回第 3 名的成绩。',
+ pitfall:'K 大于数据个数会返回 #NUM!。',
+ better:'求前 5 名成绩：=LARGE(区域, ROW(A1)) 后向下拖，或用 SMALL 求后几名。'},
+{id:'small', name:'SMALL', cat:'统计求和', desc:'返回区域中第 K 小的值，如「倒数第3名」。', search:'small 第几小 倒数',
+ syntax:'SMALL(区域, K)',
+ params:[['区域','数据区域'],['K','第几小，1 就是最小']],
+ example:'=SMALL(B2:B31, 3)', exNote:'返回倒数第 3 的成绩。',
+ pitfall:'K 参数超范围返回 #NUM!。',
+ better:'与 LARGE 搭配使用覆盖两端排名。'},
+{id:'rank', name:'RANK', cat:'统计求和', desc:'返回数字在一组数中的排名（第几名）。', search:'rank 排名 名次 第几名',
+ syntax:'RANK(数字, 区域, [排序方式])',
+ params:[['数字','要排名的值（通常引用单元格）'],['区域','参与排名的所有数值区域，需绝对引用'],['排序方式','0 或省略：降序（分数越高名次越靠前）；1：升序']],
+ example:'=RANK(B2, $B$2:$B$31, 0)', exNote:'B2 在 B2:B31 中的排名，分数最高排第 1。',
+ pitfall:'1) 区域一定要用绝对引用 $B$2:$B$31，拖动公式才不跑偏；2) 相同分数并列名次会跳跃（如两个第2名后直接第4名）。',
+ better:'并列排名不跳号可用 RANK 结合 COUNTIF，或新版本 RANK.EQ 同款；需要唯一排名可用 COUNTIFS 计数技巧。'},
+{id:'stdev', name:'STDEV', cat:'统计求和', desc:'标准差：衡量一组数据波动大小，数值越大差距越悬殊。', search:'stdev 标准差 波动 离散 稳定',
+ syntax:'STDEV(区域)',
+ params:[['区域','样本数据区域']],
+ example:'=STDEV(B2:B31)', exNote:'分析学生成绩稳定性：标准差小说明整体水平接近。',
+ pitfall:'样本数据用 STDEV，全体数据（普查）用 STDEV.P，用错会略偏低。',
+ better:'配合 AVERAGE 一起看：平均分高且标准差小是理想状态。'},
+{id:'left', name:'LEFT', cat:'文本处理', desc:'从文本左边截取指定个数字符，如提取手机号前3位。', search:'left 左边 截取 前几位 前缀',
+ syntax:'LEFT(文本, [字符数])',
+ params:[['文本','要截取的文本或单元格'],['字符数','可选，截几位；默认 1 位']],
+ example:'=LEFT(A2, 3)', exNote:'取 A2 的前 3 个字符。',
+ pitfall:'一个汉字算 1 个字符；如果数据是「张三-北京」这种带分隔符的，先配合 FIND 找位置再截。',
+ better:'从中间截取用 MID，从右边用 RIGHT。'},
+{id:'right', name:'RIGHT', cat:'文本处理', desc:'从文本右边截取指定个数字符，如提取手机号后4位。', search:'right 右边 后几位 后缀',
+ syntax:'RIGHT(文本, [字符数])',
+ params:[['文本','要截取的文本或单元格'],['字符数','可选，截几位；默认 1 位']],
+ example:'=RIGHT(A2, 4)', exNote:'取 A2 的后 4 个字符。',
+ pitfall:'数字截取后变文本，若要继续参与计算可加 -- 或 VALUE 转换。',
+ better:'LEFT/RIGHT/MID 组合几乎可以拆解任何固定格式文本。'},
+{id:'mid', name:'MID', cat:'文本处理', desc:'从文本中间指定位置开始截取，如从身份证提取出生日期。', search:'mid 中间 截取 身份证 出生日期',
+ syntax:'MID(文本, 开始位置, 字符数)',
+ params:[['文本','要截取的文本或单元格'],['开始位置','从第几个字符开始（从1数）'],['字符数','连续截几个']],
+ example:'=MID(A2, 7, 8)', exNote:'从身份证号第 7 位开始取 8 位，即出生日期（如 19900101）。',
+ pitfall:'身份证号超过 15 位时 Excel 可能变科学计数法，先设成文本格式再截取。',
+ better:'日期数字转日期格式：=TEXT(MID(A2,7,8),"0000-00-00")，想算年龄见 DATEDIF 场景。'},
+{id:'len', name:'LEN', cat:'文本处理', desc:'返回文本的字符个数，常用于检查数据是否齐全。', search:'len 长度 位数 字数',
+ syntax:'LEN(文本)',
+ params:[['文本','要数长度的文本或单元格']],
+ example:'=LEN(A2)', exNote:'返回 A2 的字符数；判断身份证位数：=IF(LEN(A2)=18,"正常","异常")。',
+ pitfall:'LEN 会把空格也算进去，多余空格先 TRIM。',
+ better:'检查格式常用 LEN；提取长度不等的部分可配合 FIND 动态定位。'},
+{id:'concat', name:'CONCAT', cat:'文本处理', desc:'把多个文本拼接成一个，旧版 CONCATENATE 的升级版。', search:'concat concatenate 拼接 合并 连接 加文字',
+ syntax:'CONCAT(文本1, 文本2, ...) 或 CONCAT(区域)',
+ params:[['文本1','文本、单元格或区域'],['文本2','继续添加']],
+ example:'=CONCAT(A2, B2)', exNote:'把 A2 和 B2 的内容拼在一起（无间隔）。',
+ pitfall:'CONCAT 不支持分隔符参数，需要逗号分隔请用 TEXTJOIN；旧版用 CONCATENATE。',
+ better:'带分隔符拼接（如 姓名-部门）用 TEXTJOIN 更专业。'},
+{id:'text', name:'TEXT', cat:'文本处理', desc:'按指定格式显示数字/日期，如千分位、百分比、日期格式。', search:'text 格式 千分位 百分比 日期格式 保留位',
+ syntax:'TEXT(数值, 格式代码)',
+ params:[['数值','要格式化的数字、日期'],['格式代码','如 "0.00" 两位小数、"0%" 百分比、"#,##0" 千分位、"yyyy-mm-dd" 日期']],
+ example:'=TEXT(A2, "yyyy-mm-dd")', exNote:'把 A2 的日期显示为 2026-08-09 这种格式。',
+ pitfall:'TEXT 结果是文本，不能再参与计算；格式代码必须用英文双引号包住。',
+ better:'只想显示数字格式建议直接设置单元格格式，TEXT 适合拼接进文本里。'},
+{id:'trim', name:'TRIM', cat:'文本处理', desc:'清除文本首尾多余空格和中间连续空格，只留一个。', search:'trim 空格 去空格 清理',
+ syntax:'TRIM(文本)',
+ params:[['文本','要清理的文本或单元格']],
+ example:'=TRIM(A2)', exNote:'去掉 A2 前后空格，中间多余空格只保留一个。',
+ pitfall:'TRIM 不能去掉换行符（用 CLEAN 函数），全角空格也去不掉。',
+ better:'从外部系统导出的数据常带空格，先 TRIM 再 VLOOKUP 成功率会高很多。'},
+{id:'substitute', name:'SUBSTITUTE', cat:'文本处理', desc:'把文本中指定的字替换成另一个字。', search:'substitute 替换 换字 改字',
+ syntax:'SUBSTITUTE(文本, 旧文本, 新文本, [第几次])',
+ params:[['文本','原文本'],['旧文本','要替换的内容'],['新文本','替换成什么'],['第几次','可选，只替换第几个出现的']],
+ example:'=SUBSTITUTE(A2, "-", "/")', exNote:'把 A2 里的 - 全部换成 /。',
+ pitfall:'区分大小写；想按位置替换用 REPLACE。',
+ better:'替换后想转数值可加 -- 或用 VALUE。'},
+{id:'find', name:'FIND', cat:'文本处理', desc:'返回指定文本第一次出现的位置（从第几个字符开始）。', search:'find 位置 查找位置 定位',
+ syntax:'FIND(要找的文本, 原文本, [从第几位开始找])',
+ params:[['要找的文本','如 "-"'],['原文本','在哪里找'],['从第几位开始找','可选']],
+ example:'=FIND("-", A2)', exNote:'返回 - 在 A2 中第一次出现的位置，配合 MID 可以动态截取。',
+ pitfall:'FIND 区分大小写、不支持通配符；想不区分大小写用 SEARCH。',
+ better:'经典组合：MID(A2, FIND("-",A2)+1, ...) 提取分隔符后面的内容。'},
+{id:'textjoin', name:'TEXTJOIN', cat:'文本处理', desc:'用分隔符把区域里的文本拼成一个字符串，可忽略空单元格。', search:'textjoin 拼接 分隔符 合并',
+ syntax:'TEXTJOIN(分隔符, 是否忽略空值, 文本1, ...)',
+ params:[['分隔符','用什么隔开，如 "、" 或 ", "'],['是否忽略空值','TRUE 忽略空单元格，FALSE 不忽略'],['文本1','文本、单元格或区域']],
+ example:'=TEXTJOIN("、", TRUE, B2:B10)', exNote:'把 B2:B10 的非空内容用顿号拼接成一个字符串。',
+ pitfall:'需要 Excel 2019 以上或 WPS 新版；老版本可用 CONCATENATE 一个个加。',
+ better:'按条件拼接可写成 TEXTJOIN("、",TRUE,IF(条件,区域,"")) 数组公式（Ctrl+Shift+Enter）。'},
+{id:'round', name:'ROUND', cat:'数学计算', desc:'四舍五入到指定位数，金额计算必备。', search:'round 四舍五入 保留小数 取整 进位',
+ syntax:'ROUND(数字, 小数位数)',
+ params:[['数字','要舍入的值或单元格'],['小数位数','保留几位；0 取整，1 一位小数，负数（如 -1）舍入到十位']],
+ example:'=ROUND(A2*0.9, 2)', exNote:'打九折后保留两位小数，避免浮点误差。',
+ pitfall:'ROUND 是四舍五入；不想进位用 ROUNDDOWN（截断），想进位用 ROUNDUP。',
+ better:'金额建议把 ROUND 用在最终结果上，别对中间步骤反复舍入。'},
+{id:'roundup', name:'ROUNDUP', cat:'数学计算', desc:'向上进位（远离零）取整到指定位数，如计算件数/箱数。', search:'roundup 进位 向上取整',
+ syntax:'ROUNDUP(数字, 小数位数)',
+ params:[['数字','要进位的值'],['小数位数','保留几位；0 表示取整']],
+ example:'=ROUNDUP(100/3, 0)', exNote:'100÷3=33.33，向上取整得 34（比如按箱发货，有余数就得加一箱）。',
+ pitfall:'ROUNDUP 不管大小一律进位，2.01 取整得 3。',
+ better:'求「至少需要多少」用 ROUNDUP；精确费用用 ROUND。'},
+{id:'rounddown', name:'ROUNDDOWN', cat:'数学计算', desc:'向下截断（接近零）取整到指定位数，只舍不入。', search:'rounddown 截断 向下取整',
+ syntax:'ROUNDDOWN(数字, 小数位数)',
+ params:[['数字','要截断的值'],['小数位数','保留几位']],
+ example:'=ROUNDDOWN(99.9, 0)', exNote:'99.9 截断为 99。',
+ pitfall:'注意正负号方向：ROUNDDOWN(-2.1,0) 结果是 -2（向零靠近）。',
+ better:'整数部分用 INT 也可，但 INT(-2.1)=-3，注意区别。'},
+{id:'int', name:'INT', cat:'数学计算', desc:'向下取整到最接近的整数，取日期里的整数部分。', search:'int 取整 整数',
+ syntax:'INT(数字)',
+ params:[['数字','要取整的值']],
+ example:'=INT(A2)', exNote:'把日期 A2 转成整数（日期本质是整数+小数）。',
+ pitfall:'INT 是向下取整：INT(-1.5) 等于 -2；正数时和 TRUNC 相同。',
+ better:'只需要小数部分用 MOD 或 数字-INT(数字)。'},
+{id:'mod', name:'MOD', cat:'数学计算', desc:'求两数相除的余数，常用于隔行、奇偶、周期判断。', search:'mod 余数 隔行 奇偶 单双',
+ syntax:'MOD(被除数, 除数)',
+ params:[['被除数','要除的数'],['除数','除以几']],
+ example:'=MOD(ROW(A2), 2)', exNote:'行号为偶数时余数为 0，配合 IF 可给偶数行做标记/求和。',
+ pitfall:'MOD 结果符号与除数一致；隔行求和示例见场景库。',
+ better:'判断奇偶：MOD(数,2)=0 为偶数；身份证性别提取也用到 MOD。'},
+{id:'product', name:'PRODUCT', cat:'数学计算', desc:'把多个数字相乘，SUM 的乘法版。', search:'product 相乘 乘积 乘法',
+ syntax:'PRODUCT(数字1, 数字2, ...)',
+ params:[['数字1','数字、单元格或区域']],
+ example:'=PRODUCT(A2:A5)', exNote:'求 A2 到 A5 的乘积。',
+ pitfall:'大部分场景用 * 号直接乘更直观；PRODUCT 适合区域连乘。',
+ better:'数量×单价直接用 =B2*C2 即可。'},
+{id:'sumproduct', name:'SUMPRODUCT', cat:'数学计算', desc:'多区域对应位置相乘再求和，条件求和/加权求和的利器。', search:'sumproduct 加权 多条件 乘积和 去重',
+ syntax:'SUMPRODUCT(区域1, 区域2, ...)',
+ params:[['区域1','第一个区域'],['区域2','与区域1等长的第二个区域']],
+ example:'=SUMPRODUCT(B2:B10, C2:C10)', exNote:'计算 B 列 × C 列后相加，如数量×单价的总金额。',
+ pitfall:'区域必须等长，否则报 #VALUE!；整列引用（如 B:B）在新版中没问题，老版本需限定行数。',
+ better:'单条件加权：SUMPRODUCT((A2:A10="销售部")*C2:C10)；数据量大时 SUMIFS 更快。'},
+{id:'randbetween', name:'RANDBETWEEN', cat:'数学计算', desc:'返回两个数之间的随机整数，模拟抽奖、随机分组。', search:'randbetween 随机 抽奖 随机数',
+ syntax:'RANDBETWEEN(最小值, 最大值)',
+ params:[['最小值','随机范围下限'],['最大值','随机范围上限']],
+ example:'=RANDBETWEEN(1, 100)', exNote:'随机生成 1-100 的整数。',
+ pitfall:'每次表格重算都会变；想固定结果可复制后「选择性粘贴-值」。',
+ better:'随机小数用 RAND()；随机不重复编号可配合 RANK。'},
+{id:'today', name:'TODAY', cat:'日期时间', desc:'返回当天日期，自动更新，到期提醒必备。', search:'today 今天 当天 当前日期',
+ syntax:'TODAY()',
+ params:[['（无参数）','直接输入 TODAY() 即可']],
+ example:'=TODAY()', exNote:'返回当天日期，每天打开文件都会更新。',
+ pitfall:'需要「固定」的日期不要用 TODAY，直接手输或按 Ctrl+;（分号）。',
+ better:'判断是否到期：=IF(TODAY()>B2, "已到期", "未到期")。'},
+{id:'now', name:'NOW', cat:'日期时间', desc:'返回当前日期和时间，随重算更新。', search:'now 现在 当前时间',
+ syntax:'NOW()',
+ params:[['（无参数）','直接输入 NOW() 即可']],
+ example:'=NOW()', exNote:'返回当前日期+时间。',
+ pitfall:'NOW 随时会变，不适合做时间戳；取日期部分用 TODAY。',
+ better:'只要今天日期用 TODAY，只要时间用 =NOW()-TODAY()。'},
+{id:'year', name:'YEAR', cat:'日期时间', desc:'从日期中提取年份。', search:'year 年 年份',
+ syntax:'YEAR(日期)',
+ params:[['日期','日期单元格或日期函数结果']],
+ example:'=YEAR(A2)', exNote:'返回 A2 的年份。',
+ pitfall:'A2 必须是真正的日期格式，文本日期先转换。',
+ better:'与 MONTH/DAY 组合可以重组日期、做年月统计。'},
+{id:'month', name:'MONTH', cat:'日期时间', desc:'从日期中提取月份，做月度统计常用。', search:'month 月 月份',
+ syntax:'MONTH(日期)',
+ params:[['日期','日期单元格']],
+ example:'=MONTH(A2)', exNote:'返回 A2 的月份（1-12）。',
+ pitfall:'MONTH 返回数字 1-12，要显示「1月」需 &"月" 拼接或自定义格式。',
+ better:'按月份汇总用 SUMPRODUCT((MONTH(日期列)=1)*金额列) 或透视表。'},
+{id:'day', name:'DAY', cat:'日期时间', desc:'从日期中提取是几号。', search:'day 日 号 天',
+ syntax:'DAY(日期)',
+ params:[['日期','日期单元格']],
+ example:'=DAY(A2)', exNote:'返回 A2 是当月的几号（1-31）。',
+ pitfall:'DAY 与 DAYS（天数差）不同：DAYS 是日期相减的天数。',
+ better:'算两个日期的间隔天数直接相减：=B2-A2。'},
+{id:'date', name:'DATE', cat:'日期时间', desc:'把年、月、日三个数字组合成日期。', search:'date 组合日期 年月日',
+ syntax:'DATE(年, 月, 日)',
+ params:[['年','年份数字'],['月','月份数字'],['日','日数字']],
+ example:'=DATE(2026, 8, 9)', exNote:'生成日期 2026-08-09；月超过 12 会自动进位。',
+ pitfall:'年建议写四位，写 26 会被当成 1926。',
+ better:'和 EDATE/EOMONTH 配合做日期推算。'},
+{id:'datedif', name:'DATEDIF', cat:'日期时间', desc:'计算两个日期的间隔（年/月/日），算工龄年龄的王者函数。', search:'datedif 工龄 年龄 相差 间隔 计算年数 月数',
+ syntax:'DATEDIF(开始日期, 结束日期, 单位)',
+ params:[['开始日期','较早的日期'],['结束日期','较晚的日期'],['单位','"y" 整年、"m" 整月、"d" 天数、"ym" 忽略年算月、"yd" 忽略年算日']],
+ example:'=DATEDIF(A2, TODAY(), "y")', exNote:'从 A2 到今天过了多少整年（算年龄/工龄）。',
+ pitfall:'开始日期必须早于结束日期，否则报错；DATEDIF 在 Excel 里没有智能提示，需手动输入完整。',
+ better:'精确到几个月零几天：=DATEDIF(A2,TODAY(),"y")&"年"&DATEDIF(A2,TODAY(),"ym")&"个月"。'},
+{id:'weekday', name:'WEEKDAY', cat:'日期时间', desc:'返回日期是星期几（数字），判断周末常用。', search:'weekday 星期 周几 周末',
+ syntax:'WEEKDAY(日期, [返回类型])',
+ params:[['日期','日期单元格'],['返回类型','2 表示周一=1...周日=7（最常用）；1 默认周日=1']],
+ example:'=WEEKDAY(A2, 2)', exNote:'返回 1-7（周一到周日），判断周末：=IF(WEEKDAY(A2,2)>5,"周末","工作日")。',
+ pitfall:'返回类型 1 默认周日是 1，容易判断错，建议一律写 2。',
+ better:'直接显示「星期一」：=TEXT(A2,"aaaa")。'},
+{id:'eomonth', name:'EOMONTH', cat:'日期时间', desc:'返回某月最后一天的日期，算月底、出账日常用。', search:'eomonth 月末 月底 最后一天',
+ syntax:'EOMONTH(开始日期, 月数)',
+ params:[['开始日期','基准日期'],['月数','0 当月、1 下月、-1 上月']],
+ example:'=EOMONTH(A2, 0)', exNote:'返回 A2 所在月的最后一天。',
+ pitfall:'结果可能是日期序列值，记得把单元格设为日期格式。',
+ better:'算本月底剩余天数：=EOMONTH(TODAY(),0)-TODAY()。'},
+{id:'edate', name:'EDATE', cat:'日期时间', desc:'返回指定月数之前/之后的日期，如合同到期日。', search:'edate 加月 推月 到期日',
+ syntax:'EDATE(开始日期, 月数)',
+ params:[['开始日期','基准日期'],['月数','正数往后推，负数往前推']],
+ example:'=EDATE(A2, 6)', exNote:'A2 往后推 6 个月的日期。',
+ pitfall:'结果为日期序列值，需设置日期格式显示。',
+ better:'结合 TODAY 可做自动提醒：=IF(TODAY()>EDATE(B2,6),"已过期","有效")。'},
+{id:'networkdays', name:'NETWORKDAYS', cat:'日期时间', desc:'计算两个日期之间的工作日天数（自动排除周六日，可加法定节假日）。', search:'networkdays 工作日 上班天数 请假',
+ syntax:'NETWORKDAYS(开始日期, 结束日期, [节假日区域])',
+ params:[['开始日期','开始日'],['结束日期','结束日'],['节假日区域','可选，列法定节假日，自动排除']],
+ example:'=NETWORKDAYS(A2, B2, $F$2:$F$10)', exNote:'算 A2 到 B2 的工作日，并排除 F 列的节假日。',
+ pitfall:'周末默认是周六周日；单休/大小周需用 NETWORKDAYS.INTL 自定义周末。',
+ better:'算「下一个工作日」用 WORKDAY；新版可用 WORKDAY.INTL 指定单休。'},
+{id:'pmt', name:'PMT', cat:'财务计算', desc:'根据利率、期数计算贷款每期还款额（等额本息）。', search:'pmt 贷款 月供 还款 房贷',
+ syntax:'PMT(利率, 期数, 贷款总额)',
+ params:[['利率','每期利率：年利率要除以 12（月供）或 4（季供）'],['期数','总还款期数，如 30 年×12=360'],['贷款总额','本金（负数表示支出方向）']],
+ example:'=PMT(3.6%/12, 30*12, 1000000)', exNote:'年利率 3.6% 贷 100 万 30 年，每月月供。',
+ pitfall:'年利率必须除以 12 转成月利率，否则金额差很多；结果通常为负数，可在前面加 - 或加参数。',
+ better:'想知道「总利息」=PMT结果×期数-本金；对比不同利率用数据表功能。'},
+{id:'fv', name:'FV', cat:'财务计算', desc:'计算定期等额投入或单笔资金的未来价值（复利终值）。', search:'fv 终值 复利 存款 未来价值 理财',
+ syntax:'FV(利率, 期数, [每期投入], [现值], [类型])',
+ params:[['利率','每期利率'],['期数','总期数'],['每期投入','可选，每期固定投入（如定投）'],['现值','可选，现有本金'],['类型','可选，0 期末投入、1 期初投入']],
+ example:'=FV(5%/12, 12*10, -1000)', exNote:'每月存 1000，年利率 5%，10 年后有多少钱。',
+ pitfall:'每期投入为「支出」要写负数；利率和期数的周期必须一致（月供用月利率）。',
+ better:'只算单笔本金的复利：=FV(利率, 期数, 0, -本金)。'},
+{id:'pv', name:'PV', cat:'财务计算', desc:'计算未来一笔钱的现值，判断投资划不划算。', search:'pv 现值 折现',
+ syntax:'PV(利率, 期数, [每期现金流], [终值], [类型])',
+ params:[['利率','折现率'],['期数','期数'],['每期现金流','可选，每期收入/支出'],['终值','可选，未来某时点的价值'],['类型','0 或 1']],
+ example:'=PV(5%, 10, 0, 100000)', exNote:'10 年后有 10 万，按年 5% 折现到现在值多少。',
+ pitfall:'现金流方向：收入为正，支出为负，正负搞反结果符号相反。',
+ better:'比较投资方案时把 IRR/PV 结合使用。'},
+{id:'irr', name:'IRR', cat:'财务计算', desc:'计算一系列现金流的内部收益率，评估投资回报率。', search:'irr 收益率 内部回报 投资回报',
+ syntax:'IRR(现金流区域, [估计值])',
+ params:[['现金流区域','按时间顺序排列的现金流，第一笔通常为负数（投入）'],['估计值','可选，猜测的收益率，迭代用']],
+ example:'=IRR(B2:B10)', exNote:'B2 为初始投入（负数），B3:B10 为各期收益，返回年化收益率。',
+ pitfall:'现金流必须至少一个正一个负；需要较多次迭代时给估计值（如 0.1）。',
+ better:'不定期现金流用 XIRR（需日期列），更准确。'},
+{id:'sln', name:'SLN', cat:'财务计算', desc:'直线法计算固定资产每期折旧额。', search:'sln 折旧 固定资产 摊销',
+ syntax:'SLN(原值, 残值, 折旧期数)',
+ params:[['原值','资产购置成本'],['残值','报废时预估剩余价值'],['折旧期数','预计使用期数（年或月）']],
+ example:'=SLN(10000, 1000, 5)', exNote:'设备 1 万元，残值 1000，5 年直线折旧，每年折旧 1800。',
+ pitfall:'残值不要填 0 就完事，要按实际情况预估。',
+ better:'加速折旧用 DDB/DB；小企业也可简单用 原值/年限 近似。'},
+/*__FUNCTIONS_C__*/
+];
+const SCENARIOS = [
+/* 办公通用 */
+{id:'sc-vlookup', cat:'办公通用', title:'根据姓名/编号查找对应的信息', keywords:['查找','匹配','对应','根据姓名','根据编号','查电话','查工资','查表','vlookup'],
+ formula:'=VLOOKUP(A2, 员工表!$A$2:$C$100, 3, 0)',
+ why:'VLOOKUP 是「查表」最经典的选择，用法直白：在表里按姓名找到人，取他的第 N 列信息，精确匹配用 0 不会出错。',
+ steps:['先确定三个要素：拿什么查（A2 姓名）、去哪里查（员工表的 A:C 区域）、要取第几列（3=电话）','注意区域要加 $ 绝对引用（按 F4 一键加），否则往下拖公式区域会跑','第 4 个参数写 0 表示精确匹配，找到就返回，找不到显示 #N/A','用 IFNA 包一层处理查无此人的情况：=IFNA(原公式, "未找到")'],
+ alts:['=XLOOKUP(A2, 员工表!B:B, 员工表!C:C, "未找到")','=INDEX(员工表!C:C, MATCH(A2, 员工表!A:A, 0))'],
+ funcs:['vlookup','xlookup','index','match','ifna'], lesson:'l4'},
+{id:'sc-multi-lookup', cat:'办公通用', title:'按多个条件查找（如「部门+姓名」查工资）', keywords:['多条件','两个条件','组合查找','部门姓名','多项匹配','联合查找'],
+ formula:'=INDEX(工资!C:C, MATCH(1, (工资!A:A=部门)&(工资!B:B=姓名), 0))',
+ why:'VLOOKUP 只能按一个条件查。把两个条件拼成「部门姓名」，再用 MATCH 精确找到位置，INDEX 取值，这是多条件查找的标准做法。',
+ steps:['条件区域用括号包起来比较：A列=部门 会得到一串 TRUE/FALSE','两个条件用 & 拼接：TRUE&TRUE=TRUE，只要一个不满足就是 FALSE','MATCH(1, 结果数组, 0) 找到第一个同时满足的位置','外层 INDEX 从 C 列取出对应工资；新版软件直接可用 XLOOKUP 多条件'],
+ alts:['=XLOOKUP(部门&姓名, 工资!A:A&工资!B:B, 工资!C:C)'],
+ funcs:['index','match','xlookup'], lesson:'l4'},
+{id:'sc-cond-sum', cat:'办公通用', title:'按条件求和（如按部门汇总金额）', keywords:['求和','合计','按部门','按条件','汇总','加总','sumif'],
+ formula:'=SUMIF(B:B, "销售部", C:C)',
+ why:'一个条件求和用 SUMIF 最简洁：B 列等于「销售部」时，把 C 列加起来。条件改成一个单元格引用更方便复用。',
+ steps:['第一个参数是「条件所在的列」（B 列部门）','第二个参数是条件：直接写 "销售部"，或引用单元格 E1（推荐，改条件不用改公式）','第三个参数是「要加总的列」（C 列金额）','两个以上条件换 SUMIFS，注意求和列要放最前面'],
+ alts:['=SUMIF(B:B, E1, C:C)','=SUMIFS(C:C, B:B, "销售部", D:D, "3月")'],
+ funcs:['sumif','sumifs'], lesson:'l5'},
+{id:'sc-cond-count', cat:'办公通用', title:'统计满足条件的个数（如60分以上有几人）', keywords:['个数','人数','数量','多少','条件','countif','统计'],
+ formula:'=COUNTIF(B2:B100, ">=60")',
+ why:'COUNTIF 就是为「数个数」设计的：数一数 B 列里大于等于 60 的有多少个。条件里的比较符号要加英文引号。',
+ steps:['第一个参数写要数的区域（B2:B100）','第二个参数写条件：数字比较 ">=60"，文本直接 "缺勤"，单元格引用直接 E1','通配符 * 表示任意字符：COUNTIF(A:A, "张*") 统计所有姓张的','多条件用 COUNTIFS：=COUNTIFS(A:A,"一班",B:B,">=60")'],
+ alts:['=COUNTIFS(A:A, "一班", B:B, ">=60")','=COUNTIF(A:A, "张*")'],
+ funcs:['countif','countifs'], lesson:'l5'},
+{id:'sc-unique-count', cat:'办公通用', title:'统计不重复的个数（去重计数）', keywords:['去重','不重复','唯一','重复项','重复计数','人数去重'],
+ formula:'=SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))',
+ why:'原理：每个值出现几次就占几分之一，加总后每个值恰好贡献 1。比如「张三」出现 3 次，3 个 1/3 加起来等于 1。',
+ steps:['COUNTIF(A2:A100, A2:A100) 返回每个单元格的出现次数数组','1/次数 让每个值变成「出现次数的倒数」','SUMPRODUCT 把它们加起来，正好等于不重复的个数','新版软件可直接 =COUNTA(UNIQUE(A2:A100))，更简单'],
+ alts:['=COUNTA(UNIQUE(A2:A100))','=SUM(--(COUNTIF(A2:A100,A2:A100)=1))（只统计出现一次的）'],
+ funcs:['sumproduct','countif'], lesson:'l5'},
+{id:'sc-cond-avg', cat:'办公通用', title:'按条件求平均（如销售部平均业绩）', keywords:['平均','均值','条件平均','部门平均','averageif'],
+ formula:'=AVERAGEIF(A:A, "销售部", B:B)',
+ why:'AVERAGEIF 把「筛选」和「求平均」一步完成：A 列是销售部，就对 B 列求平均，不用手动筛选。',
+ steps:['条件区域（A 列）放第一','条件写 "销售部" 或引用单元格','平均区域（B 列）放第三','多个条件用 AVERAGEIFS，平均区域放第一'],
+ alts:['=AVERAGEIFS(B:B, A:A, "销售部", C:C, "在职")'],
+ funcs:['averageif','averageifs'], lesson:'l5'},
+{id:'sc-rank', cat:'办公通用', title:'算排名（第几名）', keywords:['排名','名次','第几名','排行','rank'],
+ formula:'=RANK(B2, $B$2:$B$100, 0)',
+ why:'RANK 直接返回名次，分数最高排第 1。关键是区域必须加 $ 绝对引用，否则往下拖公式区域会跟着变。',
+ steps:['第一个参数是当前行的成绩（B2）','第二个参数是整个成绩区域，务必 $B$2:$B$100 绝对引用（按 F4）','第三个参数 0 表示降序（分高名次靠前）','并列名次会跳号（两个第2名后直接第4），这是正常现象'],
+ alts:['=RANK.EQ(B2, $B$2:$B$100, 0)','并列不跳号：=SUMPRODUCT(($B$2:$B$100>B2)/COUNTIF($B$2:$B$100,$B$2:$B$100))+1'],
+ funcs:['rank'], lesson:'l5'},
+{id:'sc-seniority', cat:'办公通用', title:'计算工龄 / 年龄（几年几个月）', keywords:['工龄','年龄','年限','入职','工作几年','datedif','周岁'],
+ formula:'=DATEDIF(入职日期, TODAY(), "y")',
+ why:'DATEDIF 专门算两个日期的间隔，单位填 "y" 得整年；想要精确到月就再拼一段 "ym"。入职日期用绝对引用或不引用。',
+ steps:['DATEDIF(开始, 结束, 单位)：开始是入职日期，结束用 TODAY() 自动更新','"y" 返回整年数，"m" 返回整月数，"d" 返回天数','显示成「3年5个月」：=DATEDIF(A2,TODAY(),"y")&"年"&DATEDIF(A2,TODAY(),"ym")&"个月"','注意开始日期必须早于结束日期'],
+ alts:['=DATEDIF(A2, TODAY(), "y")&"年"&DATEDIF(A2, TODAY(), "ym")&"个月"'],
+ funcs:['datedif','today'], lesson:'l7'},
+{id:'sc-id-birth', cat:'办公通用', title:'从身份证号提取出生日期', keywords:['身份证','出生日期','生日','提取','mid','证件'],
+ formula:'=TEXT(MID(A2, 7, 8), "0000-00-00")',
+ why:'18 位身份证第 7 位起是 8 位出生日期（如 19900101）。MID 截出来，TEXT 转成 1990-01-01 的样子。',
+ steps:['先确保身份证列是文本格式（超过 15 位会变科学计数法）','MID(A2,7,8)：从第 7 位开始截 8 位','TEXT(...,"0000-00-00")：把 19900101 格式化成 1990-01-01','想直接算年龄：=DATEDIF(TEXT(MID(A2,7,8),"0000-00-00"), TODAY(), "y")'],
+ alts:['=--TEXT(MID(A2,7,8),"0000-00-00")（得到真日期可参与计算）'],
+ funcs:['mid','text','datedif'], lesson:'l6'},
+{id:'sc-id-sex', cat:'办公通用', title:'从身份证号判断性别', keywords:['身份证','性别','男','女','mod','mid'],
+ formula:'=IF(MOD(MID(A2, 17, 1), 2)=1, "男", "女")',
+ why:'18 位身份证第 17 位是性别码：奇数男、偶数女。MID 取出第 17 位，MOD 判断奇偶，IF 输出性别。',
+ steps:['MID(A2,17,1) 取出第 17 位数字','MOD(数字,2) 得 1 是奇数、0 是偶数','IF 判断：=1 输出「男」，否则「女」','顺手可以校验位数：=IF(LEN(A2)=18, 公式, "身份证号位数不对")'],
+ alts:['=IF(ISODD(MID(A2,17,1)), "男", "女")'],
+ funcs:['mid','mod','if','len'], lesson:'l6'},
+{id:'sc-concat', cat:'办公通用', title:'合并多列内容（如姓名+部门）', keywords:['合并','拼接','连接','组合','concat','textjoin','加在一起'],
+ formula:'=A2&" - "&B2',
+ why:'一个 & 符号就能把单元格拼起来，最轻量；需要把一整个区域拼起来时再用 TEXTJOIN。',
+ steps:['文本拼接用 & 符号：=A2&" "&B2','中间要加分隔符就写在引号里：&" - "&','旧版拼接函数是 CONCATENATE(A2,B2)，新版本推荐 CONCAT','合并一列区域用 TEXTJOIN("、",TRUE,B2:B10)'],
+ alts:['=CONCAT(A2, "-", B2)','=TEXTJOIN("、", TRUE, B2:B10)'],
+ funcs:['concat','textjoin'], lesson:'l6'},
+{id:'sc-split', cat:'办公通用', title:'从文本中截取部分（如手机号后四位）', keywords:['截取','提取','手机号','后几位','前几位','left','right','mid','拆分'],
+ formula:'=RIGHT(A2, 4)',
+ why:'LEFT / RIGHT / MID 三兄弟能截取任意位置的内容，RIGHT(A2,4) 就是取 A2 的后 4 位，简单直接。',
+ steps:['从左边取：=LEFT(A2, 3) 取前 3 位','从右边取：=RIGHT(A2, 4) 取后 4 位','从中间取：=MID(A2, 开始位置, 长度)','位置不确定时用 FIND 找：=MID(A2, FIND("-",A2)+1, 10)'],
+ alts:['=MID(A2, 1, 3)','=LEFT(A2, FIND("-", A2)-1)'],
+ funcs:['left','right','mid','find'], lesson:'l6'},
+{id:'sc-due', cat:'办公通用', title:'判断是否到期 / 逾期（合同、还款）', keywords:['到期','逾期','过期','提醒','快到期','today','提醒'],
+ formula:'=IF(B2-TODAY()<=0, "已到期", IF(B2-TODAY()<=7, "快到期", "正常"))',
+ why:'用到期日减去今天，正数剩几天、负数已过期，再用 IF 分级提示，表格一眼看清哪些要处理。',
+ steps:['B2 是到期日，TODAY() 是今天','B2-TODAY() 得出「剩余天数」（负数=已到期）','外层 IF 先判断是否到期，内层 IF 再判断是否 7 天内到期','想提醒更直观可配合条件格式把「已到期」标红'],
+ alts:['=IF(TODAY()>B2, "已到期", "未到期")','=IF(B2-TODAY()<=0, "已到期", "还剩"&B2-TODAY()&"天")'],
+ funcs:['if','today'], lesson:'l7'},
+{id:'sc-wd', cat:'办公通用', title:'判断日期是星期几 / 是否周末', keywords:['星期','周几','周末','工作日','weekday','排班'],
+ formula:'=IF(WEEKDAY(A2, 2)>5, "周末", "工作日")',
+ why:'WEEKDAY 的返回类型用 2（周一=1 到 周日=7），>5 就是周六周日。类型写成 2 是很多人踩坑后的标准做法。',
+ steps:['WEEKDAY(A2, 2)：返回 1-7 对应周一到周日','判断 >5 就是周末（6 周六、7 周日）','想显示「星期一」直接用 =TEXT(A2, "aaaa")','配合条件格式给周末整行上色，排班表很好用'],
+ alts:['=TEXT(A2, "aaaa")','=IF(OR(WEEKDAY(A2,2)=6, WEEKDAY(A2,2)=7), "周末", "工作日")'],
+ funcs:['weekday','if','text'], lesson:'l7'},
+{id:'sc-workdays', cat:'办公通用', title:'计算两个日期之间的工作日天数', keywords:['工作日','上班天数','多少天','请假天数','networkdays','扣除周末'],
+ formula:'=NETWORKDAYS(A2, B2, $F$2:$F$10)',
+ why:'NETWORKDAYS 自动排除周六日，还能把法定节假日列出来一起排除，算请假、算工期都准。',
+ steps:['A2 开始日期、B2 结束日期','第三个参数是节假日区域（如国庆、春节）','注意：结束日期当天也算一个工作日','单休的公司用 NETWORKDAYS.INTL 指定周末类型'],
+ alts:['=NETWORKDAYS.INTL(A2, B2, 11)（11=仅周日休息）'],
+ funcs:['networkdays'], lesson:'l7'},
+{id:'sc-err', cat:'办公通用', title:'公式出错时显示友好提示（找不到/除数为0）', keywords:['错误','容错','不显示错误','#n/a','iferror','找不到'],
+ formula:'=IFERROR(原公式, "未找到")',
+ why:'IFERROR 把任何错误替换成你写的提示，表格立刻变干净。查找类公式建议用 IFNA 只拦「找不到」的错误。',
+ steps:['把可能出错的公式整个作为第一个参数','第二个参数写出错时要显示的内容：文本、0 或 ""','查找类用 IFNA 更精准：=IFNA(VLOOKUP(...), "无")','排查问题时先去掉 IFERROR 看原始错误，避免被掩盖'],
+ alts:['=IFNA(VLOOKUP(A2, B:D, 3, 0), "无此人")'],
+ funcs:['iferror','ifna'], lesson:'l4'},
+{id:'sc-err-div', cat:'办公通用', title:'除法结果为0/空时防止报错（#DIV/0!）', keywords:['除以0','#div','除数为空','分母','百分比'],
+ formula:'=IFERROR(B2/C2, 0)',
+ why:'B2 为空或 0 时 C 列除出来就是 #DIV/0!，IFERROR 兜底显示 0，报表不再红叉。',
+ steps:['除法公式作为 IFERROR 第一参数','第二参数填 0 或 "—" 按需','求占比常用：=IFERROR(部门/总计, 0) 然后设置百分比格式','更严谨可先判断：=IF(C2=0, 0, B2/C2)'],
+ alts:['=IF(C2=0, 0, B2/C2)'],
+ funcs:['iferror'], lesson:'l4'},
+{id:'sc-alt-sum', cat:'办公通用', title:'隔行/隔列求和（如只求单数行）', keywords:['隔行','隔列','单数','双数','奇偶行','跳行求和'],
+ formula:'=SUMPRODUCT((MOD(ROW(A2:A10), 2)=1) * A2:A10)',
+ why:'MOD(行号,2)=1 筛选出奇数行，乘上数值区域后 SUMPRODUCT 求和，一行公式搞定隔行汇总。',
+ steps:['ROW(A2:A10) 得到行号数组','MOD(行号, 2)=1 判断奇数行（TRUE=1）','TRUE(1)*数值 只保留奇数行的值','偶数行改 =0 即可；求和区域与判断区域长度要一致'],
+ alts:['=SUMPRODUCT((MOD(ROW(A2:A10),2)=0) * A2:A10)（偶数行）'],
+ funcs:['sumproduct','mod'], lesson:'l5'},
+{id:'sc-merge2', cat:'办公通用', title:'多表关联汇总（跨工作表取数）', keywords:['跨表','多表','另一个表','sheet','工作表','汇总'],
+ formula:'=SUMIF(1月!B:B, A2, 1月!C:C) + SUMIF(2月!B:B, A2, 2月!C:C)',
+ why:'需要把 1 月、2 月多张表里同一个人的金额加起来，SUMIF 加上工作表名（表名!区域）就能跨表统计。',
+ steps:['跨表引用格式：表名!区域，如 1月!B:B','每个月的表分别 SUMIF，再用 + 加起来','表名带空格或数字开头要加引号：\'1月\'!B:B','多张表很多时建议合并到一个表再用 SUMIFS，或用 INDIRECT 动态引用'],
+ alts:['=VLOOKUP(A2, 1月!A:C, 3, 0)（从另一表取数）'],
+ funcs:['sumif','indirect','vlookup'], lesson:'l4'},
+/* 财务统计 */
+{id:'sc-pmt', cat:'财务统计', title:'计算贷款每月还款额（月供）', keywords:['贷款','月供','还款','房贷','车贷','pmt','按揭'],
+ formula:'=PMT(3.6%/12, 30*12, 1000000)',
+ why:'PMT 一行公式算出等额本息月供：利率、期数、本金三个数填进去就有结果。记住年利率必须先除以 12。',
+ steps:['利率：年利率 3.6% 转月利率 3.6%/12','期数：30 年 ×12 个月 = 360 期','本金：100 万直接填（结果为负数表示支出）','想显示成正数：= -PMT(...) 或 =ABS(PMT(...))','总利息 = 月供×期数 - 本金'],
+ alts:['=-PMT(3.6%/12, 360, 1000000)'],
+ funcs:['pmt'], lesson:''},
+{id:'sc-discount', cat:'财务统计', title:'计算折扣价 / 满减价', keywords:['折扣','打折','优惠','满减','九折','8折','折后'],
+ formula:'=ROUND(B2*C2, 2)',
+ why:'折后价 = 原价 × 折扣，ROUND 保留两位小数避免浮点误差。C2 填 0.9 就是九折。',
+ steps:['B2 原价、C2 折扣（0.9=九折）','=B2*C2 得到折后价','ROUND(...,2) 保留两位小数','满减场景：=B2-IF(B2>=100, 20, 0) 满100减20'],
+ alts:['=IF(B2>=100, B2-20, B2)','=ROUND(B2*0.85, 2)（85折）'],
+ funcs:['round','if'], lesson:'l2'},
+{id:'sc-growth', cat:'财务统计', title:'计算增长率 / 环比同比', keywords:['增长率','环比','同比','百分比','涨了','增长','完成率'],
+ formula:'=TEXT((B2-A2)/A2, "0.0%")',
+ why:'增长率 =（本期 - 上期）÷ 上期，TEXT 直接显示成百分比，一眼看出涨了多少。',
+ steps:['A2 是上期数、B2 是本期数','(B2-A2)/A2 算出增长率（负数是下降）','TEXT(...,"0.0%") 显示成百分比格式','注意分母为 0 时会报错，加 IFERROR 兜底'],
+ alts:['=IFERROR((B2-A2)/A2, 0)','=IFERROR(B2/A2-1, 0)（同为增长率）'],
+ funcs:['text','iferror'], lesson:'l2'},
+{id:'sc-tier', cat:'财务统计', title:'销售提成按档位计算（阶梯提成）', keywords:['提成','阶梯','档位','累进','奖金','业绩'],
+ formula:'=IF(B2<=5000, B2*0.05, IF(B2<=10000, B2*0.08, B2*0.12))',
+ why:'提成规则是分段函数，IF 嵌套就是「翻译」规则：不同区间给不同比例。规则再多时建议建一张档位表配 VLOOKUP。',
+ steps:['从小往大写 IF：先判断最低档，再逐级提高','每一档返回「业绩×对应比例」','超过 3 档就建议建表：档位下限+比例，用 VLOOKUP 近似匹配','改比例只改表格，不用改公式，方便老板随时调'],
+ alts:['=B2*VLOOKUP(B2, 档位表!A:B, 2, 1)'],
+ funcs:['if','vlookup'], lesson:'l3'},
+{id:'sc-fv', cat:'财务统计', title:'计算复利终值（存款/理财到期多少钱）', keywords:['复利','终值','存款','理财','定投','多少钱','fv'],
+ formula:'=FV(5%/12, 12*10, -1000)',
+ why:'FV 算「到期价值」：每月定投 1000、年利率 5%、10 年后有多少，把参数填进去就是结果。',
+ steps:['利率用月利率：年利率 5%/12','期数：10 年×12 = 120 期','每期投入 -1000（支出写负数）','结果为正数就是到期总额；单笔本金复利：=FV(利率,期数,0,-本金)'],
+ alts:['=FV(5%/12, 120, -1000, -50000)（定投+现有本金）'],
+ funcs:['fv'], lesson:''},
+{id:'sc-irr', cat:'财务统计', title:'计算投资收益率（内部收益率 IRR）', keywords:['收益率','回报率','投资','irr','项目','赚多少'],
+ formula:'=IRR(B2:B10)',
+ why:'IRR 把「投入了多少、每期收回多少」换算成一个年化收益率，是评估项目值不值得投的通用指标。',
+ steps:['B2 填初始投入（负数），B3:B10 填各期收回（正数）','=IRR(B2:B10) 直接出收益率','结果小于贷款利率说明项目不划算','现金流日期不规则时用 XIRR'],
+ alts:['=XIRR(B2:B10, A2:A10)'],
+ funcs:['irr'], lesson:''},
+{id:'sc-budget', cat:'财务统计', title:'预算与实际对比（超支/结余）', keywords:['预算','实际','对比','超支','结余','完成情况','差异'],
+ formula:'=IF(C2>B2, "超支"&TEXT(C2-B2,"0"), "结余"&TEXT(B2-C2,"0"))',
+ why:'预算 B2、实际 C2，谁大谁小一眼判断：实际大于预算显示超支金额，否则显示结余，报表自己「说话」。',
+ steps:['IF 先判断 C2>B2 是超支还是结余','& 拼接文字和金额，TEXT 保证数字正常显示','百分比完成度：=IFERROR(C2/B2, 0) 设成百分比格式','配合条件格式，超支自动标红更醒目'],
+ alts:['=IFERROR(C2/B2, 0)（完成率）','=C2-B2（超支正数/结余负数，设自定义格式显示文字）'],
+ funcs:['if','text','iferror'], lesson:'l3'},
+{id:'sc-tax-round', cat:'财务统计', title:'金额四舍五入 / 分转元', keywords:['四舍五入','保留两位','分转元','金额','round','小数'],
+ formula:'=ROUND(A2/100, 2)',
+ why:'分转元除 100，ROUND 保留两位小数；账目类数据统一四舍五入可以避免累计误差。',
+ steps:['系统导出单位是「分」：=A2/100 转成元','ROUND(...,2) 保留两位','金额大显示成千分位：=TEXT(A2, "#,##0.00")','合计处用 =SUM(区域) 注意别对已转文本的列求和'],
+ alts:['=TEXT(A2, "#,##0.00")'],
+ funcs:['round','text'], lesson:'l2'},
+/* 教学统计 */
+{id:'sc-score-avg', cat:'教学统计', title:'求平均分 / 最高分 / 最低分', keywords:['平均分','均分','最高分','最低分','成绩','average','max'],
+ formula:'=AVERAGE(B2:B31)',
+ why:'成绩表最基础的三连：AVERAGE 平均、MAX 最高、MIN 最低，一个区域填进去就出结果。',
+ steps:['=AVERAGE(B2:B31) 平均分','=MAX(B2:B31) 最高分','=MIN(B2:B31) 最低分','去掉 0 分再平均：=AVERAGEIF(B2:B31, "<>0")'],
+ alts:['=AVERAGEIF(B2:B31, "<>0")','=MAX(B2:B31) / =MIN(B2:B31)'],
+ funcs:['average','max','min','averageif'], lesson:'l5'},
+{id:'sc-pass-rate', cat:'教学统计', title:'统计及格人数和及格率', keywords:['及格','及格率','通过','合格','不及格','率'],
+ formula:'=COUNTIF(B2:B31, ">=60")&"人，及格率"&TEXT(COUNTIF(B2:B31,">=60")/COUNTA(B2:B31), "0%")',
+ why:'及格人数 = 数一数 60 分以上有多少；及格率 = 及格人数 ÷ 总人数。一个公式同时算好并拼成一句话。',
+ steps:['COUNTIF(B2:B31, ">=60") 数及格人数','COUNTA(B2:B31) 数总人数（非空）','两者相除得到及格率，TEXT 转百分比','& 拼接文字，直接显示「35人，及格率83%」'],
+ alts:['=COUNTIF(B2:B31, ">=60")','=TEXT(COUNTIF(B2:B31,">=60")/COUNTA(B2:B31),"0%")'],
+ funcs:['countif','counta','text'], lesson:'l5'},
+{id:'sc-band', cat:'教学统计', title:'统计分数段人数（90-100、80-90…）', keywords:['分数段','区间','90分以上','60到80','各分数','分段'],
+ formula:'=COUNTIFS(B:B, ">=90")',
+ why:'分数段用 COUNTIFS 上下限夹出来：大于等于 90 是一个段；60-80 用两个条件「>=60 且 <80」。',
+ steps:['90 分以上：=COUNTIFS(B:B, ">=90")','80-89：=COUNTIFS(B:B, ">=80", B:B, "<90")','60 以下：=COUNTIFS(B:B, "<60")','各段人数做柱状图，班级成绩分布一目了然'],
+ alts:['=FREQUENCY(B2:B31, {89;79;69;59})（数组公式，选好区域后 Ctrl+Shift+Enter）'],
+ funcs:['countifs'], lesson:'l5'},
+{id:'sc-class-rank', cat:'教学统计', title:'班级内排名（按班级分别排名）', keywords:['班级排名','分组排名','班内','名次','按班'],
+ formula:'=SUMPRODUCT(($A$2:$A$100=A2)*($B$2:$B$100>B2))+1',
+ why:'RANK 只能全表排名；这个公式先筛出同班同学（A列=本班），再数班里成绩比自己高的有几个人，+1 就是名次。',
+ steps:['$A$2:$A$100=A2 筛选出本班（TRUE/FALSE）','$B$2:$B$100>B2 筛选出成绩比自己高的','相乘后 SUMPRODUCT 求和，得到「比自己高的人数」','+1 就是自己的名次；区域务必加 $ 绝对引用'],
+ alts:['=SUMPRODUCT(($A$2:$A$100=A2)*($B$2:$B$100>B2))+1'],
+ funcs:['sumproduct'], lesson:'l5'},
+{id:'sc-judge', cat:'教学统计', title:'判断是否及格 / 评级（优/良/中/差）', keywords:['及格','评级','优良','等级','是否通过','判断'],
+ formula:'=IF(B2>=60, "及格", "不及格")',
+ why:'IF 是判断的入门函数：条件成立返回一个结果，否则返回另一个。多档评级就多套几层或用 IFS。',
+ steps:['=IF(B2>=60, "及格", "不及格") 最基本判断','多档：=IFS(B2>=90,"优", B2>=80,"良", B2>=60,"中", TRUE,"差")','IF 嵌套从大的条件往下写，逻辑不乱','想显示对勾✗：=IF(B2>=60, "✓", "✗")'],
+ alts:['=IFS(B2>=90,"优", B2>=80,"良", B2>=60,"中", TRUE,"差")'],
+ funcs:['if','ifs'], lesson:'l3'},
+{id:'sc-topn', cat:'教学统计', title:'提取前几名成绩 / 名单', keywords:['前几名','前3','前五','top','large','优秀名单'],
+ formula:'=LARGE(B2:B100, 1)',
+ why:'LARGE(区域, K) 直接取第 K 大的数：K=1 是最高分，K=3 是第 3 名。配合 ROW 下拉可以列出前 10 名。',
+ steps:['=LARGE(B2:B100, 1) 第一名成绩','向下拖公式，K 改成 ROW(A1) 自动递增：=LARGE($B$2:$B$100, ROW(A1))','配 INDEX+MATCH 能顺便带出对应姓名','倒数几名用 SMALL'],
+ alts:['=LARGE($B$2:$B$100, ROW(A1))（向下拉出前N名）','=INDEX($A$2:$A$100, MATCH(LARGE($B$2:$B$100,1), $B$2:$B$100, 0))（第一名姓名）'],
+ funcs:['large','small','index','match'], lesson:'l5'},
+{id:'sc-stdev', cat:'教学统计', title:'分析成绩波动（标准差）', keywords:['标准差','波动','稳定','差距','stdev','离散'],
+ formula:'=STDEV(B2:B31)',
+ why:'标准差衡量成绩「参不齐」：数值越大说明同学之间差距越大，小说明整体水平接近。',
+ steps:['=STDEV(B2:B31) 样本标准差（学生数据用这个）','整体数据（如全体考生）用 STDEV.P','数值小=成绩稳定，大=两极分化','配合 AVERAGE 一起看：平均分高且标准差小是最好的状态'],
+ alts:['=STDEV.P(B2:B31)'],
+ funcs:['stdev'], lesson:'l5'},
+{id:'sc-attend', cat:'教学统计', title:'统计出勤/缺勤次数', keywords:['出勤','缺勤','考勤','迟到','请假','次数'],
+ formula:'=COUNTIF(C2:C31, "缺勤")',
+ why:'考勤表里每人一行、每天一列，用 COUNTIF 数一数「缺勤」出现几次就完事。',
+ steps:['COUNTIF(C2:C31, "缺勤") 数缺勤次数','算缺勤率：=缺勤次数/总天数 并设百分比格式','通配符统计：COUNTIF(A:A, "迟到*") 数所有迟到记录','多条件（如 8 月+缺勤）用 COUNTIFS'],
+ alts:['=COUNTIFS($B$1:$G$1, "8月", B2:G2, "缺勤")'],
+ funcs:['countif','countifs'], lesson:'l5'},
+/*__SCENARIOS__*/
+];
+const LESSONS = [
+{id:'l1', title:'认识公式与单元格引用', level:'入门', goal:'看懂公式长什么样，理解 $ 绝对引用，迈出第一步',
+ sections:[
+  {t:'公式是什么', p:['公式就是告诉 Excel「帮我算点东西」的指令，以等号 = 开头。Excel 支持的所有函数名和单元格引用，都跟在 = 后面。','比如在任意单元格输入 =5+3 回车，结果就是 8。公式里可以混合数字、单元格引用（A1）、函数（SUM）、运算符（+ - * /）。']},
+  {t:'单元格引用：A1 代表什么', p:['A1 指第 A 列第 1 行的格子；B2 指第 B 列第 2 行。公式里写 B2，就是「引用 B2 这个格子的内容」——格子内容变了，公式结果自动跟着变，这就是表格比计算器强的地方。'],
+   table:{head:['A','B','C'],rows:[['姓名','数量','单价'],['张三',10,25],['李四',5,40]]},
+   ex:[{f:'=B2*C2',desc:'把 B2（数量10）和 C2（单价25）相乘',r:'250',note:'向下拖动 B2*C2 公式，会自动变成 B3*C3、B4*C4，这叫相对引用'} ]},
+  {t:'绝对引用：$ 符号的作用', p:['向下拖动公式时，引用会跟着变（相对引用）。如果不想让它变，就在字母和数字前加 $：$B$2 就是「锁死」这个格子。','快捷方式：写完 B2 后按一次 F4，会自动变成 $B$2。','典型场景：全班同学都要乘以同一个税率，税率格子要锁死。'],
+   ex:[{f:'=B2*$E$1',desc:'E1 放税率 0.9，$E$1 锁死，向下拖公式时只变 B2，税率永远引用 E1',r:'正确；如果写成 B2*E1，拖到第 3 行就变成 B3*E3，税率就找错格子了'} ]},
+  {t:'三个小技巧', p:['技巧1：输入 = 后直接用鼠标点格子，引用会自动写进公式，比手打不容易错。','技巧2：在公式里输入前几个字母（如 =SU），Excel 会弹出函数建议，用上下键选择、Tab 确认。','技巧3：Alt + = 可以一键对上方或左侧的连续数字求和。']}
+ ],
+ practice:'打开任意成绩表，自己写一个公式：某行「语文+数学+英语」三科总分，再写一个「总分×0.9」的公式，并且把 0.9 放到一个固定格子后用 $ 引用。',
+ pitfalls:['中英文标点：公式里的逗号、引号、括号都必须是英文半角，中文标点会报错','等号开头：忘了写 = 就只是普通文本，不会计算','引用范围：B2:B10 是「从 B2 到 B10」的矩形区域，冒号是范围符号']},
+{id:'l2', title:'四则运算与 SUM 求和', level:'入门', goal:'掌握 + - * / 运算和 SUM 区域求和，做出第一张会算数的表',
+ sections:[
+  {t:'四个运算符', p:['加 +、减 -、乘 *（不是 ×）、除 /（不是 ÷）。','优先级和数学一样：先乘除后加减，想改变顺序用括号。'],
+   ex:[{f:'=A2*B2-C2',desc:'先算乘法再减法',r:'',note:'稳妥起见多写括号：=(A2*B2)-C2，别人也容易看懂'}]},
+  {t:'SUM 求和', p:['SUM(区域) 是最常用的函数：=SUM(B2:B31) 把 B2 到 B31 全部加起来。','想加不连续的区域，用逗号分隔：=SUM(B2:B10, D2:D10)。','求平均用 AVERAGE，数个数用 COUNT/COUNTA，思路都是「函数(区域)」。'],
+   ex:[{f:'=SUM(B2:B31)',desc:'求全班成绩总和',r:'如 2350',note:'点击格子后可以框选区域，公式里自动出现范围'}]},
+  {t:'百分比与占比', p:['算「某部分占总额的多少」：部分 ÷ 总额，然后把单元格格式设置成百分比（工具栏 % 按钮）。','要拼成「完成率 85%」这种文字，用 TEXT 函数：=TEXT(实际/目标, "0%")。'],
+   ex:[{f:'=IFERROR(B2/B11, 0)',desc:'B11 是总额，算 B2 的占比；IFERROR 防止总额为 0 时报错',r:'如 0.32 → 显示 32%',note:'占比类除法建议都包一层 IFERROR，表格更干净'}]},
+  {t:'金额要四舍五入', p:['计算金额时经常出现 0.30000000000004 这种浮点尾巴，用 ROUND(数字, 2) 保留两位小数。','向上取整（箱子数、件数）用 ROUNDUP，向下取整用 ROUNDDOWN/INT。'],
+   ex:[{f:'=ROUND(B2*C2, 2)',desc:'数量×单价后保留两位',r:'如 45.67',note:'原则：只在最终结果上 ROUND，中间过程不要反复舍入'}]}
+ ],
+ practice:'做一张购物清单：3 列商品、单价、数量，用公式算每行小计、全表合计，再算合计的 85%（打八五折），保留两位小数。',
+ pitfalls:['乘号除号：用 * 和 /，用 × ÷ 会报错','求和区域选空：SUM 会把空单元格当 0，没问题；但文本数字不参与求和，先检查列格式','整列求和写 B:B 更省心：=SUM(B:B)，新增数据不用改公式']},
+{id:'l3', title:'IF 逻辑判断：让表格会思考', level:'入门', goal:'学会用 IF 判断条件，自动给出「及格/不及格」这类结果',
+ sections:[
+  {t:'IF 的骨架', p:['IF(条件, 成立时的结果, 不成立时的结果)——三个部分，像三明治。','条件里的比较符号：大于 >、小于 <、等于 =、不等于 <>、大于等于 >=、小于等于 <=。','文本必须加英文双引号，数字不需要。'],
+   ex:[{f:'=IF(B2>=60, "及格", "不及格")',desc:'B2 是成绩，判断是否及格',r:'如 78 → 及格',note:'引号一定用英文半角 "，中文引号会报错'}]},
+  {t:'多个条件：AND（且）与 OR（或）', p:['「同时满足」用 AND：成绩>60 且 出勤=正常。','「满足任意一个」用 OR：是北京或上海。','它们常常藏在 IF 里面当第一个参数。'],
+   ex:[{f:'=IF(AND(B2>=60, C2="正常"), "通过", "不通过")',desc:'两个条件同时满足才算通过',r:'',note:'AND 括号里用逗号分隔多个条件'},
+       {f:'=IF(OR(A2="北京", A2="上海"), "一线城市", "其他")',desc:'满足任意一个就算',r:'',note:''}]},
+  {t:'多层判断（嵌套与 IFS）', p:['一个 IF 只能给两个结果，要多档评级就把「不成立的结果」再换成下一个 IF，像套娃。','条件多时（3 档以上）建议用 IFS：IFS(条件1, 结果1, 条件2, 结果2, ...) 更清晰。','新版本软件才支持 IFS，老版本用嵌套。'],
+   ex:[{f:'=IFS(B2>=90,"优", B2>=80,"良", B2>=60,"中", TRUE,"差")',desc:'从高到低依次判断，TRUE 兜底=否则',r:'如 85 → 良',note:'注意条件顺序：从大条件往小条件写，写反会出错'}]},
+  {t:'IF 与文字拼接 &', p:['& 可以把文字和计算结果拼成一句完整的话，报表看起来像人写的。','拼接数字时用 TEXT(数字, "格式") 控制显示。'],
+   ex:[{f:'=IF(B2>=60, "及格，超线"&(B2-60)&"分", "差"&(60-B2)&"分")',desc:'拼出「及格，超线5分」这种结果',r:'如 65 → 及格，超线5分',note:'& 拼接时数字自动转成文字，注意别漏引号'}]}
+ ],
+ practice:'做一张成绩表：加一列「评级」用 IFS 分优/良/中/差；再加一列用 IF 判断「语文和数学都及格」的标注「达标」。',
+ pitfalls:['条件顺序：嵌套 IF 从大到小、IFS 从高到低，写反结果全错','引号问题：中文引号、全角逗号是新手报错第一名','TRUE/FALSE 别忘了能当条件用：IFS 最后用 TRUE 兜底是惯例']},
+{id:'l4', title:'VLOOKUP 查找匹配：查表神器', level:'进阶', goal:'学会从另一张表「按名字查信息」，VLOOKUP 与 INDEX+MATCH 两种思路',
+ sections:[
+  {t:'VLOOKUP 长什么样', p:['VLOOKUP(查找值, 区域, 列序数, 匹配方式)——四个参数：拿什么查、去哪查、取第几列、怎么查。','区域第一列必须是「查找值所在列」，比如按姓名查，第一列就要是姓名。','匹配方式一律写 0（精确匹配），写 1 需要数据排序，容易出错。'],
+   table:{head:['A','B','C'],rows:[['姓名','部门','电话'],['张三','销售','138...'],['李四','技术','139...']]},
+   ex:[{f:'=VLOOKUP(A2, 员工表!$A$2:$C$100, 3, 0)',desc:'在当前表 A2 填姓名，去「员工表」第一列找，返回第 3 列（电话）',r:'如 138...',note:'表名!区域 表示跨工作表引用'}]},
+  {t:'三个必踩的坑，提前躲开', p:['坑1：区域不加 $ —— 向下拖公式区域跟着跑，结果全错。写完按 F4 一键加 $。','坑2：第 4 个参数写成 1 —— 近似匹配在未排序数据上会返回错值，一律用 0。','坑3：#N/A —— 查找值在表里不存在，或格式不一致（一边是文本一边是数字）。用 IFNA 包一层：=IFNA(公式, "未找到")。']},
+  {t:'反向查找：INDEX + MATCH', p:['VLOOKUP 只能「从左往右」找，要找的值在左边就抓瞎。','INDEX(区域, 行号) 按位置取值，MATCH(查找值, 区域, 0) 找位置，两个组合起来任意方向都能查。','公式模板：=INDEX(结果列, MATCH(查找值, 查找列, 0))。'],
+   ex:[{f:'=INDEX(员工表!A:A, MATCH(F2, 员工表!C:C, 0))',desc:'用电话反查姓名（VLOOKUP 做不到）',r:'如 张三',note:'MATCH 找到电话在 C 列第几行，INDEX 去 A 列取同一行'}]},
+  {t:'多条件查找', p:['要按「部门+姓名」两个条件查：把两个条件拼成一个字符串，再去找。','新版本直接用 XLOOKUP 多条件最省事；老版本用 INDEX+MATCH 数组公式。'],
+   ex:[{f:'=INDEX(工资!C:C, MATCH(1, (工资!A:A=E2)&(工资!B:B=F2), 0))',desc:'E2=部门、F2=姓名，同时满足才返回工资',r:'如 8000',note:'老版本输入后按 Ctrl+Shift+Enter 确认（数组公式）'}]}
+ ],
+ practice:'建两张表：员工表（姓名、部门、电话）和工资表（姓名、基本工资、绩效）。用 VLOOKUP 把电话匹配到工资表旁边；再用 INDEX+MATCH 反查某个电话对应的姓名。',
+ pitfalls:['区域忘加 $：90% 的 VLOOKUP 翻车都是这个','匹配方式写成 1：新人默认会写 1，结果还沾沾自喜，其实对未排序数据是错的','#N/A 不处理：报表里一片 #N/A 很丑，学会 IFNA/IFERROR 包一层']},
+{id:'l5', title:'SUMIF / COUNTIF 条件统计', level:'进阶', goal:'按条件求和、计数、求平均，从「算总数」进化到「算特定人群的总数」',
+ sections:[
+  {t:'按一个条件求和 SUMIF', p:['SUMIF(条件区域, 条件, 求和区域)：条件区域里满足条件的行，对应求和区域加总。','条件可以直接写 "销售部"，更好的是引用一个格子（下拉切换部门）。','条件里支持通配符：* 任意一串字符，? 单个字符。'],
+   ex:[{f:'=SUMIF(B:B, "销售部", C:C)',desc:'B 列是销售部的行，把 C 列金额加起来',r:'如 45600',note:'写 E1 引用格子：=SUMIF(B:B, E1, C:C)，改部门不用改公式'},
+       {f:'=SUMIF(A:A, "张*", C:C)',desc:'姓张的消费总和',r:'',note:'* 代表任意字符'}]},
+  {t:'多个条件用 SUMIFS', p:['SUMIFS(求和区域, 条件区域1, 条件1, 条件区域2, 条件2, ...)——注意！求和区域放最前面，和 SUMIF 相反，这是经典坑。','有多少个条件就写多少组「区域+条件」。'],
+   ex:[{f:'=SUMIFS(C:C, A:A, "销售部", D:D, "3月")',desc:'销售部且是 3 月的金额合计',r:'如 12000',note:'求和区域 C:C 在最前面'}]},
+  {t:'按条件计数 COUNTIF / COUNTIFS', p:['COUNTIF(区域, 条件) 数个数，条件写法与 SUMIF 一样。','比大小要带引号：" >=60"；数空单元格 COUNTBLANK；数非空 COUNTA。','多条件用 COUNTIFS，参数顺序和 SUMIFS 一样（计数区域放最前）。'],
+   ex:[{f:'=COUNTIF(B2:B31, ">=60")',desc:'60 分以上人数',r:'如 25',note:''},
+       {f:'=COUNTIFS(A:A, "一班", B:B, ">=60")',desc:'一班且及格的人数',r:'',note:''}]},
+  {t:'条件求平均 AVERAGEIF / AVERAGEIFS', p:['思路和 SUMIF 完全一样，只是把「求和」换成「求平均」：=AVERAGEIF(条件区域, 条件, 平均区域)。','去掉 0 分求平均：=AVERAGEIF(B:B, "<>0")，跳过 0 和空值。']},
+  {t:'排名 RANK', p:['RANK(当前值, 整个区域, 0)：第 3 个参数 0 表示从高到低排。','区域务必 $ 绝对引用，这个坑在 RANK 里出现频率最高。','并列名次会跳号（1,2,2,4），正常现象。'],
+   ex:[{f:'=RANK(B2, $B$2:$B$31, 0)',desc:'B2 在全体中的名次，向下拖动',r:'如 5',note:'$B$2:$B$31 记得按 F4 锁死'}]}
+ ],
+ practice:'拿一份销售表（区域、部门、月份、金额），用 SUMIFS 统计「华东+销售部+1月」的金额，用 COUNTIFS 数「金额>5000 的订单数」，用 AVERAGEIF 求华东平均订单金额。',
+ pitfalls:['SUMIFS 参数顺序：求和区域放最前面，和 SUMIF 相反','条件区域和求和区域长度不一致：必须一样长，否则 #VALUE!','比较条件不加引号：">=60" 引号是必须的，写成 >=60 直接报错']},
+{id:'l6', title:'文本函数与身份证信息提取', level:'进阶', goal:'学会截取、拼接、替换文本，并能从身份证号里提取生日和性别',
+ sections:[
+  {t:'截取三兄弟 LEFT / RIGHT / MID', p:['LEFT(文本, n) 取左边 n 个；RIGHT(文本, n) 取右边 n 个；MID(文本, 开始位置, n) 从中间取。','一个汉字算 1 个字符。'],
+   ex:[{f:'=RIGHT(A2, 4)',desc:'取 A2 后 4 位（比如手机号后四位）',r:'如 8888',note:''},
+       {f:'=MID(A2, 4, 3)',desc:'从第 4 位开始取 3 个字符',r:'',note:''}]},
+  {t:'拼接 & 与 TEXTJOIN', p:['& 拼接最灵活：=A2&"-"&B2。','把一个区域一次性拼起来用 TEXTJOIN(分隔符, TRUE, 区域)，TRUE 表示跳过空单元格。','拼接数字想控制格式用 TEXT(数字, "格式")。'],
+   ex:[{f:'=A2&" 的工资是 "&TEXT(B2, "#,##0")&" 元"',desc:'拼成「张三 的工资是 8,000 元」',r:'',note:'TEXT 让数字带千分位'}]},
+  {t:'查找位置与替换', p:['FIND(要找的字符, 文本) 返回位置，配合 MID 可以动态截取「分隔符后面的内容」。','SUBSTITUTE(文本, 旧字, 新字) 做替换，比如把 - 统一改成 /。','文本前后有隐藏空格会导致查找失败，先用 TRIM 清理。'],
+   ex:[{f:'=MID(A2, FIND("-", A2)+1, 10)',desc:'提取「张三-北京-销售」里北京部分',r:'如 北京',note:'FIND 找到第一个 - 的位置，+1 就是「北京」的起点'}]},
+  {t:'实战：身份证号提取信息', p:['18 位身份证：第 7-14 位是出生日期，第 17 位是性别码（奇数男、偶数女）。','注意：身份证超 15 位会变科学计数法，先把列设为文本格式再操作。'],
+   ex:[{f:'=TEXT(MID(A2, 7, 8), "0000-00-00")',desc:'提取出生日期',r:'如 1990-01-01',note:'MID 截出 19900101，TEXT 排成日期'},
+       {f:'=IF(MOD(MID(A2, 17, 1), 2)=1, "男", "女")',desc:'第 17 位判断性别',r:'如 男',note:'MOD(数,2)=1 说明是奇数'},
+       {f:'=DATEDIF(TEXT(MID(A2,7,8),"0000-00-00"), TODAY(), "y")',desc:'直接算出年龄',r:'如 36',note:'DATEDIF 用法下节课详细讲'}]}
+ ],
+ practice:'给 10 个身份证号建三列：出生日期、性别、年龄。顺便练习把「姓名-手机号」这种数据拆成两列，再把姓名和出生年份拼回一行。',
+ pitfalls:['身份证没设文本格式：变成科学计数法后位数丢失，提取全错','FIND 区分大小写且不支持通配符：需要模糊查找用 SEARCH','数字被截取后变文本：想参与计算加 --，如 =--MID(A2,1,3)']},
+{id:'l7', title:'日期时间与 DATEDIF', level:'进阶', goal:'搞定日期计算：年龄工龄、到期提醒、工作日、星期几',
+ sections:[
+  {t:'日期就是数字', p:['Excel 里日期本质是数字：1900-01-01 是 1，每天 +1。所以日期可以直接相减得到天数。','TODAY() 返回今天（每天自动更新），NOW() 返回今天+时间。','日期相减：=B2-A2 得到间隔天数，把结果格式设为「常规」或「数字」。'],
+   ex:[{f:'=B2-A2',desc:'两个日期相隔几天',r:'如 30',note:'直接相减即可，不用函数'}]},
+  {t:'DATEDIF：算整年整月', p:['DATEDIF(开始日期, 结束日期, 单位)：单位 "y" 整年、"m" 整月、"d" 天数、"ym" 忽略年后的月、"md" 忽略年月后的日。','Excel 里 DATEDIF 没有智能提示，要手动敲完整。'],
+   ex:[{f:'=DATEDIF(A2, TODAY(), "y")',desc:'从 A2 到今天过了多少整年（工龄/年龄）',r:'如 3',note:'A2 是入职日期或出生日期'},
+       {f:'=DATEDIF(A2, TODAY(), "y")&"年"&DATEDIF(A2, TODAY(), "ym")&"个月"',desc:'显示成「3年5个月」',r:'如 3年5个月',note:'& 拼接 + 两次 DATEDIF'}]},
+  {t:'到期提醒', p:['到期日 - TODAY() 就是剩余天数：负数=已过期。','用 IF 分档：已到期 / 快到期（7天内）/ 正常，配合条件格式标红更醒目。'],
+   ex:[{f:'=IF(B2-TODAY()<=0, "已到期", IF(B2-TODAY()<=7, "快到期", "正常"))',desc:'合同到期提醒',r:'如 快到期',note:'两层 IF 嵌套'}]},
+  {t:'星期几与工作日', p:['WEEKDAY(日期, 2)：返回 1-7 对应周一到周日，>5 就是周末。','NETWORKDAYS(开始, 结束, 节假日区域)：自动排除周六日和法定节假日，算工作日。','WORKDAY 相反：算「开工日期往后 N 个工作日是哪天」。'],
+   ex:[{f:'=IF(WEEKDAY(A2, 2)>5, "周末", "工作日")',desc:'判断周末',r:'如 工作日',note:'返回类型写 2 是标准姿势'},
+       {f:'=NETWORKDAYS(A2, B2, $F$2:$F$10)',desc:'扣除节假日的上班天数',r:'如 21',note:'F 列放法定节假日日期'}]},
+  {t:'月底与推算', p:['EOMONTH(日期, 0) 返回当月最后一天；EDATE(日期, n) 推 n 个月。','合同 6 个月到期：=EDATE(签订日, 6)。','本月还剩几天：=EOMONTH(TODAY(),0) - TODAY()。']}
+ ],
+ practice:'建一张入职表，算每个人的工龄（几年几个月）、距退休的年限（按 60 岁），再加一列判断合同（2026-12-31 到期）是否快到期，最后统计 7 月的工作日天数。',
+ pitfalls:['TODAY() 会变：想记录固定日期用 Ctrl+; 输入当天日期','DATEDIF 参数顺序：开始日期在前结束在后，写反了直接报错','日期是数字：减法结果记得设置格式，否则看到一串数字别慌']},
+{id:'l8', title:'错误排查与公式规范', level:'进阶', goal:'看懂 #N/A、#VALUE! 这些报错，学会给公式兜底，写出别人能看懂的公式',
+ sections:[
+  {t:'常见错误值速查', p:['#N/A：找不到查找值（最常出现在 VLOOKUP）；#VALUE!：类型不对，如对文本做加减；#DIV/0!：除数为 0 或空；#REF!：引用的行列被删了；#NAME?：函数名拼错或文本没加引号。','拿到报错先别慌：点错误单元格，看公式栏，从内到外逐层检查。'],
+   ex:[{f:'=VLOOKUP(A2, B:D, 3, 0)',desc:'报 #N/A 时优先检查：A2 的值在 B 列里到底有没有',r:'',note:'换个思路：先用 COUNTIF(B:B,A2) 确认数据是否真的存在'}]},
+  {t:'IFERROR / IFNA 兜底', p:['IFERROR(公式, 兜底值)：任何错误都换成兜底值，适合除法、查找。','IFNA(公式, 兜底值)：只兜 #N/A，其他错误照常暴露，适合查找——不会掩盖真问题。','排查时先把 IFERROR 去掉看原始错误，定位后再包回来。'],
+   ex:[{f:'=IFERROR(B2/C2, 0)',desc:'占比公式防止除数为空报错',r:'如 0',note:'兜底值可以是 0、"—"、""（空）'},
+       {f:'=IFNA(VLOOKUP(A2, B:D, 3, 0), "未找到")',desc:'查不到人显示「未找到」',r:'如 未找到',note:''}]},
+  {t:'公式规范化', p:['规范1：区域引用加 $ 且写清范围（$A$2:$A$100），不写整列 B:B 也行但数据大时慢。','规范2：条件值放单元格里引用（=SUMIF(B:B, E1, C:C)），改条件不用改公式。','规范3：一个公式解决不了的事，拆成几列辅助列，每列一步，好检查好修改。','规范4：函数名大小写无所谓（Excel 自动改），但逗号引号必须英文。']},
+  {t:'检查公式的小技巧', p:['技巧1：选中公式按 F9 可以看某一段的计算结果（看完按 Esc 退出，别按回车！）。','技巧2：公式栏上「追踪引用」可以画箭头显示公式依赖了哪些格子。','技巧3：显示公式模式 Ctrl+`（1 左边那个键），一眼看到全表哪些是公式。']}
+ ],
+ practice:'故意制造三个错误：除数为空的 #DIV/0!、VLOOKUP 找不到的 #N/A、区域删除的 #REF!，然后分别用 IFERROR/IFNA 修复，并检查修正后的逻辑是否合理。',
+ pitfalls:['F9 求值后按了回车：把公式变成死值，丢失公式，记住看完按 Esc','IFERROR 包住一切：会掩盖公式本身的 bug，排查时先拆掉','整列引用 B:B 在数组公式里可能拖慢速度：数据量大时限定范围']}
+/*__LESSONS_2__*/
+];
+
+/* ================= 工具函数 ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmlCode = t => `<code class="fml">${esc(t)}</code>`;
+function copyText(txt, btn){
+  const done = ()=>{ const o=btn.textContent; btn.textContent="✓ 已复制"; setTimeout(()=>btn.textContent=o,1500); };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallback());
+  }else fallback();
+  function fallback(){
+    const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ btn.textContent="复制失败"; }
+    document.body.removeChild(ta);
+  }
+}
+function fmtParams(params){
+  return '<ul class="params">'+params.map(p=>`<li><b>${esc(p[0])}</b>：${esc(p[1])}</li>`).join("")+'</ul>';
+}
+
+/* ================= 导航 ================= */
+function goTab(name){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==="tab-"+name));
+  if(name==="lib") renderLib();
+  if(name==="tutor") renderLessons();
+  window.scrollTo({top:0});
+}
+$("#nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) goTab(b.dataset.tab); });
+
+/* ================= 首页：场景推荐 ================= */
+const HOT=["根据姓名匹配成绩","统计60分以上的人数","计算工龄","计算贷款月供","身份证提取出生日期","多条件求和"];
+function renderHot(){
+  $("#hot").innerHTML='<span>热门需求：</span>'+HOT.map(h=>`<button class="chip" data-q="${esc(h)}">${esc(h)}</button>`).join("");
+  $("#hot").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ $("#q-in").value=c.dataset.q; recommend(); });
+}
+function recommend(){
+  const q=$("#q-in").value.trim();
+  const box=$("#s-results");
+  if(!q){ box.innerHTML=""; renderAllScenarios("全部"); return; }
+  const qs=q.toLowerCase();
+  const lat=(qs.match(/[a-z0-9]+/g)||[]).filter(t=>t.length>1);
+  const scored=SCENARIOS.map(s=>{
+    let score=0;
+    s.keywords.forEach(k=>{ if(qs.includes(k.toLowerCase())) score+=k.length*3; });
+    lat.forEach(t=>{ if(s.funcs.join(" ").toLowerCase().includes(t)) score+=10; });
+    if(qs.includes(s.title.toLowerCase())) score+=25;
+    return {s,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+  if(!scored.length){
+    box.innerHTML=`<div class="card empty">没找到完全匹配的场景 😅<br>试试换个说法，比如「根据姓名查找电话」「按条件求和」「算平均分」，或者到 <a href="javascript:goTab('lib')">函数百科</a> 里直接搜函数。</div>`;
+    return;
+  }
+  box.innerHTML=`<div class="sec-title">为你找到 ${scored.length} 个最合适的公式</div>`+
+    scored.slice(0,5).map(x=>scenarioCard(x.s)).join("");
+  renderAllScenarios("全部");
+}
+function scenarioCard(s){
+  return `<div class="card s-card">
+    <div class="fhead">
+      <span class="tag g">${esc(s.cat)}</span><h3>${esc(s.title)}</h3>
+    </div>
+    <div>推荐公式：${fmlCode(s.formula)} <button class="btn sm copy" data-copy="${esc(s.formula)}">复制</button></div>
+    <div class="why">💡 为什么推荐它：${esc(s.why)}</div>
+    <ol class="steps">${s.steps.map(st=>`<li>${esc(st)}</li>`).join("")}</ol>
+    ${s.alts?`<div class="alt"><b>备选方案：</b>${s.alts.map(a=>fmlCode(a)).join(" ")}</div>`:""}
+    <div class="s-act">
+      ${s.funcs.map(f=>{const fn=FUNCTIONS.find(x=>x.id===f);return fn?`<button class="btn sm" data-go="lib" data-fn="${fn.id}">看函数「${fn.name}」详解</button>`:"";}).join("")}
+      ${s.lesson?`<button class="btn sm" data-go="tutor" data-ls="${s.lesson}">去学对应课程</button>`:""}
+    </div>
+  </div>`;
+}
+function renderAllScenarios(cat){
+  const list=cat==="全部"?SCENARIOS:SCENARIOS.filter(s=>s.cat===cat);
+  $("#s-all").innerHTML=`<div class="sec-title">全部场景（${list.length}）</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      ${["全部","办公通用","财务统计","教学统计"].map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("")}
+    </div>
+    <div class="fgrid">${list.map(s=>`<div class="fcard" onclick="jumpScenario('${s.id}')"><div class="fn" style="color:var(--green-d);font-family:inherit;font-size:14.5px">${esc(s.title)}</div><p style="min-height:0;margin:6px 0">${fmlCode(s.formula)}</p></div>`).join("")}</div>`;
+  $("#s-all").querySelectorAll("[data-cat]").forEach(c=>c.onclick=()=>renderAllScenarios(c.dataset.cat));
+}
+function jumpScenario(id){
+  const s=SCENARIOS.find(x=>x.id===id);
+  const box=$("#s-results");
+  box.innerHTML=`<div class="sec-title">为你找到的公式</div>${scenarioCard(s)}`;
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+}
+window.jumpScenario=jumpScenario;
+$("#q-btn").onclick=recommend;
+$("#q-in").addEventListener("keydown",e=>{ if(e.key==="Enter") recommend(); });
+
+/* ================= 函数百科 ================= */
+let fnCat="全部", fnQ="";
+function renderLib(){
+  const cats=["全部",...new Set(FUNCTIONS.map(f=>f.cat))];
+  $("#fn-cats").innerHTML=cats.map(c=>`<button class="chip ${c===fnCat?"on":""}" data-cat="${esc(c)}">${c}</button>`).join("");
+  $("#fn-cats").querySelectorAll("[data-cat]").forEach(c=>c.onclick=()=>{fnCat=c.dataset.cat;renderLib();});
+  $("#fn-count").textContent=FUNCTIONS.length;
+  renderFnGrid();
+}
+function renderFnGrid(){
+  const q=fnQ.toLowerCase();
+  const list=FUNCTIONS.filter(f=>{
+    if(fnCat!=="全部"&&f.cat!==fnCat) return false;
+    if(!q) return true;
+    return (f.name+f.desc+f.search+f.cat).toLowerCase().includes(q);
+  });
+  $("#fn-grid").innerHTML=list.length?list.map(fnCard).join(""):`<div class="empty">没有找到匹配的函数</div>`;
+}
+function fnCard(f){
+  const ex=f.exNote?`<p style="font-size:12.5px;color:var(--ink3);margin-top:6px">💬 ${esc(f.exNote)}</p>`:"";
+  return `<div class="fcard" id="fc-${f.id}" onclick="toggleFn('${f.id}')">
+    <span class="tag ${f.cat==="查找引用"?"b":f.cat==="财务"?"o":"g"}">${esc(f.cat)}</span><span class="arrow">详情 ▾</span>
+    <div class="fn" style="margin-top:6px">${f.name}</div>
+    <p>${esc(f.desc)}</p>
+    <div>语法：${fmlCode(f.syntax)}</div>
+    <div class="fdetail">
+      <div class="row"><b>参数说明</b></div>${fmtParams(f.params)}
+      <div class="row"><b>示例</b><div>${fmlCode(f.example)}${ex}</div></div>
+      ${f.pitfall?`<div class="warn" style="margin:8px 0">⚠️ 常见坑：${esc(f.pitfall)}</div>`:""}
+      ${f.better?`<div class="ok">✨ 更优方案：${esc(f.better)}</div>`:""}
+    </div>
+  </div>`;
+}
+function toggleFn(id){
+  const c=$("#fc-"+id);
+  if(!c) return;
+  c.classList.toggle("open");
+  c.querySelector(".arrow").textContent=c.classList.contains("open")?"详情 ▴":"详情 ▾";
+}
+window.toggleFn=toggleFn;
+$("#fn-in").addEventListener("input",e=>{fnQ=e.target.value.trim();renderFnGrid();});
+
+/* ================= 分步教学 ================= */
+let curLesson=0, doneLessons=new Set();
+function renderLessons(){
+  $("#lnav").innerHTML='<div class="lt">课程大纲 · 从零开始</div>'+LESSONS.map((l,i)=>
+    `<button class="${i===curLesson?"on":""} ${doneLessons.has(i)?"done":""}" data-l="${i}">
+      <span class="no">${i+1}</span><span>${esc(l.title)}</span>
+    </button>`).join("");
+  $("#lnav").querySelectorAll("button[data-l]").forEach(b=>b.onclick=()=>{curLesson=+b.dataset.l;renderLesson();});
+  renderLesson();
+}
+function renderLesson(){
+  const l=LESSONS[curLesson];
+  $("#lnav").querySelectorAll("button[data-l]").forEach(b=>b.classList.toggle("on",+b.dataset.l===curLesson));
+  const secs=l.sections.map(sec=>{
+    const ps=(sec.p||[]).map(p=>`<p>${esc(p)}</p>`).join("");
+    const tb=sec.table?`<table class="tbl"><tr>${sec.table.head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${sec.table.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`:"";
+    const exs=(sec.ex||[]).map(ex=>`<div class="ex"><div>示例：</div><div class="f">${fmlCode(ex.f)}</div>${ex.desc?`<div class="r">${esc(ex.desc)}</div>`:""}${ex.r?`<div class="r">→ 结果：${esc(ex.r)}</div>`:""}${ex.note?`<div class="r">📖 ${esc(ex.note)}</div>`:""}</div>`).join("");
+    return `<div class="lsec"><h4>${esc(sec.t)}</h4>${ps}${tb}${exs}</div>`;
+  }).join("");
+  const pf=(l.pitfalls||[]).map(p=>`<div class="notice">${esc(p)}</div>`).join("");
+  $("#lcontent").innerHTML=`
+    <h2>第 ${curLesson+1} 课：${esc(l.title)}</h2>
+    <div class="lmeta">难度：<span class="tag ${l.level==="入门"?"g":l.level==="进阶"?"b":"o"}">${esc(l.level)}</span> · 目标：${esc(l.goal)}</div>
+    ${secs}
+    ${l.practice?`<div class="lsec"><h4>✍️ 动手练一练</h4><p>${esc(l.practice)}</p></div>`:""}
+    <div class="lsec"><h4>⚠️ 容易踩的坑</h4>${pf||'<p class="hint">暂无</p>'}</div>
+    <div class="navbtns">
+      <button class="btn" id="l-prev" ${curLesson===0?"disabled style='opacity:.4'":""}>← 上一课</button>
+      <button class="btn pri" id="l-done">${doneLessons.has(curLesson)?"✓ 已学完（再点取消）":"标记为已学完"}</button>
+      <button class="btn" id="l-next" ${curLesson===LESSONS.length-1?"disabled style='opacity:.4'":""}>下一课 →</button>
+    </div>`;
+  $("#l-prev").onclick=()=>{curLesson--;renderLesson();};
+  $("#l-next").onclick=()=>{curLesson++;renderLesson();};
+  $("#l-done").onclick=()=>{ if(doneLessons.has(curLesson)) doneLessons.delete(curLesson); else doneLessons.add(curLesson); renderLessons(); };
+  window.scrollTo({top:0});
+}
+
+/* ================= 公式解释器 ================= */
+const PA_SAMPLES=[
+  '=VLOOKUP(A2, 员工表!A:C, 3, 0)',
+  '=IF(D2>=60, "及格", "不及格")',
+  '=SUMIFS(C:C, A:A, "张三", B:B, ">60")',
+  '=DATEDIF(A2, TODAY(), "y")',
+  '=IFERROR(VLOOKUP(A2, B:D, 3, 0), "未找到")',
+  '=RANK(B2, B:B)'
+];
+function renderSamples(){
+  $("#pa-samples").innerHTML=PA_SAMPLES.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("#pa-samples").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("#pa-in").value=c.dataset.s;parseIt();});
+}
+function splitTop(s){
+  /* 按最外层逗号拆分（考虑括号与引号） */
+  const out=[];let d=0,c=0,cur="";
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(ch==='"'&&s[i-1]!=='\\'){c=!c;cur+=ch;continue;}
+    if(!c){ if(ch==='(')d++; if(ch===')')d--; }
+    if(ch===','&&d===0&&!c){out.push(cur.trim());cur="";continue;}
+    cur+=ch;
+  }
+  if(cur.trim())out.push(cur.trim());
+  return out;
+}
+/* 递归解析公式为树：{type:'call',name,args:[...]} 或 {type:'expr',text} */
+function parseExpr(s){
+  s=s.trim();
+  const m=/^([A-Za-z][A-Za-z0-9_.]*)\s*\(/.exec(s);
+  if(!m) return {type:'expr',text:s};
+  const open=m[0].length-1; // '(' 的位置
+  let d=0,i=open;
+  for(;i<s.length;i++){
+    if(s[i]==='"'){ i++; while(i<s.length&&s[i]!=='"')i++; continue; }
+    if(s[i]==='(')d++;
+    else if(s[i]===')'){d--; if(d===0)break;}
+  }
+  const inner=s.slice(m[0].length,i);
+  const rest=s.slice(i+1);
+  const args=splitTop(inner).map(a=>parseExpr(a)).filter(a=>!(a.type==='expr'&&!a.text.trim()));
+  return {type:'call',name:m[1],args,rest};
+}
+/* 把解析树展平成「分层解释」列表 */
+function flattenExpr(node,level,out){
+  if(node.type==='call'){
+    const f=FUNCTIONS.find(x=>x.name.toUpperCase()===node.name.toUpperCase());
+    const argSum=node.args.map(a=>a.type==='call'?a.name+"(...)":(a.text||"").slice(0,24)).join(", ");
+    out.push({level,name:node.name,argSum,desc:f?f.desc:"内置函数",
+      params:f?f.params.map(p=>p[0]):[],paramsMean:f?f.params.map(p=>p[1]):[]});
+    node.args.forEach(a=>flattenExpr(a,level+1,out));
+  }else if(node.text&&node.text.trim()){
+    out.push({level:-1,expr:node.text.trim()});
+  }
+  if(node.rest&&node.rest.trim()) flattenExpr(parseExpr(node.rest),level,out);
+}
+const ERRORS=[
+  ["#N/A","找不到要查找的值。检查查找值是否存在、查找区域首列是否包含它、区域引用是否正确。"],
+  ["#VALUE!","数据类型不对，比如对文本做加减运算、文本格式的数字无法计算。检查单元格是否为「数字」格式。"],
+  ["#DIV/0!","除数为 0 或空单元格。用 IFERROR 包一层，或检查除数。"],
+  ["#REF!","引用的单元格/行/列被删除或不存在了。检查是否删除了公式用到的区域。"],
+  ["#NAME?","函数名或名称拼写错误，或文本没加英文双引号。检查拼写和引号。"],
+  ["#NUM!","数值超出范围，如日期参数不对、开方负数。"],
+  ["#NULL!","区域交集不存在，通常是写错区域之间的空格。"],
+  ["#SPILL!","（新版本）数组公式溢出区域被占用，清空附近单元格即可。"]
+];
+const TRANS=[
+  [/^IF\(/,["如果","那么返回","否则返回"]],
+  [/^IFERROR\(/,["如果公式出错","出错时显示"]],
+  [/^VLOOKUP\(/,["在区域第一列查找","找到后返回","匹配方式"]],
+  [/^SUMIF\(/,["对满足条件","的区域求和"]],
+  [/^COUNTIF\(/,["统计满足条件","的个数"]],
+  [/^DATEDIF\(/,["计算两个日期相差的","（年/月/日）"]]
+];
+function fnExplain(name){
+  const f=FUNCTIONS.find(x=>x.name.toUpperCase()===name);
+  return f?`${f.name}（${esc(f.desc)}）`:`${esc(name)}（内置函数）`;
+}
+function parseIt(){
+  const raw=$("#pa-in").value.trim();
+  const out=$("#pa-out");
+  if(!raw){ out.innerHTML=`<div class="card empty">请先粘贴一个公式（以 = 开头）</div>`; return; }
+  const s=raw.replace(/^=/,"").trim();
+  const flat=[];
+  flattenExpr(parseExpr(s),0,flat);
+  const calls=flat.filter(x=>x.level>=0);
+  if(!calls.length){
+    out.innerHTML=`<div class="card empty">没识别出函数。试试包含函数的公式，比如 <b>VLOOKUP</b>、<b>IF</b>、<b>SUMIFS</b>。</div>`;
+    return;
+  }
+  let html=`<div class="card"><h3>逐层拆解（从外到内）</h3>`+flat.map(it=>{
+    if(it.level<0) return `<div class="pa-item" style="background:var(--code-bg)">
+      <div class="ph"><span class="tag gray">运算/值</span> <span class="f">${esc(it.expr)}</span></div>
+      <div class="mean">普通值或运算表达式</div></div>`;
+    const tag=it.level===0?"外层":"内层"+(it.level>1?"(第"+it.level+"层)":"");
+    const argsHtml=(it.params&&it.params.length)?`<div class="pa-args">${it.params.map((a,i)=>`<div><span class="ai">${i+1}</span><b>${esc(a)}</b> — ${it.paramsMean[i]?esc(it.paramsMean[i]):""}</div>`).join("")}</div>`:"";
+    return `<div class="pa-item" style="${it.level>0?'border-left:3px solid var(--blue);':''}">
+      <div class="ph"><span class="tag ${it.level===0?"g":"b"}">${esc(tag)}</span> <span class="f">${esc(it.name)}(${esc(it.argSum)})</span></div>
+      <div class="mean">意思是：${it.desc}</div>${argsHtml}</div>`;
+  }).join("")+`</div>`;
+  /* 大白话翻译 */
+  let tr=null;
+  for(const [re0,words] of TRANS){ if(re0.test(s)){ tr=words; break; } }
+  if(tr){
+    const parts=splitTop(s.match(/\((.*)\)$/s)?s.match(/\((.*)\)$/s)[1]:"");
+    html+=`<div class="trans">🗣️ 大白话翻译：<b>${tr[0]}</b>「${esc(parts[0]||"?")}」${tr[1]?`，<b>${tr[1]}</b>「${esc(parts[1]||"?")}」`:""}${tr[2]?`；<b>${tr[2]}</b>「${esc(parts[2]||"?")}」`:""}。</div>`;
+  }
+  /* 错误提示 */
+  const errs=ERRORS.filter(e=>raw.includes(e[0]));
+  if(errs.length) html+=errs.map(e=>`<div class="errbox">❗ 错误 <b>${e[0]}</b>：${e[1]}</div>`).join("");
+  out.innerHTML=html;
+}
+$("#pa-btn").onclick=parseIt;
+
+/* ================= 事件委托 ================= */
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-copy]");
+  if(c){ copyText(c.dataset.copy,c); return; }
+  const g=e.target.closest("[data-go]");
+  if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){el.classList.add("open");el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
+});
+
+/* ================= 启动 ================= */
+renderHot(); renderSamples();
+$("#q-in").value="根据姓名匹配成绩";
+recommend();
+</script>
+</body>
+</html>
