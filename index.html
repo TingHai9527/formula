@@ -1590,7 +1590,7 @@ function scenarioCard(s){
       <span class="tag g">${esc(s.cat)}</span><h3>${esc(s.title)}</h3>
       <span style="margin-left:auto">${favBtnHTML("sc", s.id, s.title, s.formula, s.cat)}</span>
     </div>
-    <div>推荐公式：${fmlCode(s.formula)} <button class="btn sm copy" data-copy="${esc(s.formula)}">复制</button></div>
+    <div>推荐公式：${fmlCode(s.formula)} <button class="btn sm copy" data-copy="${attr(s.formula)}">复制</button></div>
     <div class="why">💡 为什么推荐它：${esc(s.why)}</div>
     <ol class="steps">${s.steps.map(st=>`<li>${esc(st)}</li>`).join("")}</ol>
     ${s.alts?`<div class="alt"><b>备选方案：</b>${s.alts.map(a=>fmlCode(a)).join(" ")}</div>`:""}
@@ -1728,7 +1728,7 @@ function renderComboDetail(id){
       <div style="margin-left:auto">${favBtnHTML("cb", c.id, c.title, c.formula, c.cat)}</div>
     </div>
     <p class="hint" style="margin-bottom:12px">🎯 适用：${esc(c.scene)}</p>
-    <div>组合公式：${fmlCode(c.formula)} <button class="btn sm copy" data-copy="${esc(c.formula)}">复制</button></div>
+    <div>组合公式：${fmlCode(c.formula)} <button class="btn sm copy" data-copy="${attr(c.formula)}">复制</button></div>
     <div class="dsec" style="margin-top:14px"><span class="dlabel">逐步拆解（每一部分在干嘛）</span>${partsHtml}</div>
     <div class="dsec"><span class="dlabel">使用步骤</span><ol class="steps" style="margin-top:4px">${c.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>
     <div class="warn" style="margin:0 0 12px">⚠️ 注意：${esc(c.note)}</div>
@@ -1939,7 +1939,7 @@ const PA_SAMPLES=[
   '=RANK(B2, B:B)'
 ];
 function renderSamples(){
-  $("#pa-samples").innerHTML=PA_SAMPLES.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("#pa-samples").innerHTML=PA_SAMPLES.map(s=>`<button class="chip" data-s="${attr(s)}">${esc(s)}</button>`).join("");
   $("#pa-samples").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("#pa-in").value=c.dataset.s;parseIt();});
 }
 function splitTop(s){
