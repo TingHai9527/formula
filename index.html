@@ -129,6 +129,36 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
 .dsec .exnote{color:var(--ink3);font-size:12.5px;margin-top:4px}
 .fn-empty{padding:44px;text-align:center;color:var(--ink3);font-size:14px}
 
+/* ===== 我的收藏 ===== */
+.fav-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.fav-type{font-size:13px;color:var(--ink3);margin:14px 0 8px;font-weight:700}
+.fav-btn.starred{background:var(--orange-l);border-color:var(--orange);color:var(--orange)}
+.fav-btn.starred:hover{background:var(--orange-l);color:var(--orange)}
+
+/* ===== 报错排查 ===== */
+.err-tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+.err-tbl th,.err-tbl td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.err-tbl th{background:var(--red-l);color:#7c2d12;font-weight:600}
+.err-tbl td:first-child{font-family:Consolas,monospace;font-weight:700;color:var(--red);white-space:nowrap}
+.debug-card{margin-bottom:14px}
+.debug-card .sym{font-size:14.5px;font-weight:700;margin-bottom:4px}
+
+/* ===== 每日小测 ===== */
+.quiz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.quiz-head .score{font-size:14px;font-weight:700;color:var(--green-d);background:var(--green-l);padding:4px 14px;border-radius:20px}
+.quiz-card{border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.quiz-q{font-size:14.5px;font-weight:600;margin-bottom:12px;line-height:1.7}
+.quiz-q .qt{display:inline-block;font-size:11.5px;color:var(--ink3);background:#eef0ef;border-radius:4px;padding:1px 8px;margin-right:8px;vertical-align:middle}
+.qo{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 14px;margin-bottom:8px;font-size:13.5px;color:var(--ink2);transition:all .15s}
+.qo:hover:not(:disabled){border-color:var(--green);background:var(--green-l)}
+.qo:disabled{cursor:default}
+.qo.correct{border-color:var(--green);background:var(--green-l);color:var(--green-d);font-weight:600}
+.qo.wrong{border-color:var(--red);background:var(--red-l);color:#7c2d12}
+.quiz-exp{display:none;margin-top:10px;font-size:13px;padding:10px 14px;border-radius:8px}
+.quiz-exp.show{display:block}
+.quiz-exp.ok{background:var(--green-l);color:var(--green-d)}
+.quiz-exp.bad{background:var(--orange-l);color:#7c4a03}
+
 /* ===== 教学 ===== */
 .lesson-wrap{display:flex;gap:16px;align-items:flex-start}
 .lnav{width:250px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:74px}
@@ -196,6 +226,9 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       <button data-tab="lib">📚 函数百科</button>
       <button data-tab="tutor">🎓 分步教学</button>
       <button data-tab="adv">⚡ 高级技巧</button>
+      <button data-tab="quiz">📝 每日小测</button>
+      <button data-tab="debug">🚨 报错排查</button>
+      <button data-tab="fav">⭐ 我的收藏</button>
       <button data-tab="parse">🔍 公式解释器</button>
     </nav>
   </div>
@@ -254,6 +287,52 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
     </div>
     <div class="sec-title">进阶技巧（实战手法）</div>
     <div class="fgrid" id="cb-tips"></div>
+  </section>
+
+  <!-- ============ 每日小测 ============ -->
+  <section class="tab" id="tab-quiz">
+    <div class="card">
+      <div class="quiz-head">
+        <h3 style="margin:0">📝 每日小测</h3>
+        <span class="score" id="quiz-score">未开始</span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn" id="quiz-again">🔄 再抽一组</button>
+          <button class="btn pri" id="quiz-reset">↺ 重置重答</button>
+        </div>
+      </div>
+      <p class="hint">每天从 <span id="quiz-count"></span> 道题库里随机抽 5 题（同一天题目固定，方便对比学习），答完即出解析。点击选项即可作答。</p>
+    </div>
+    <div id="quiz-box"></div>
+  </section>
+
+  <!-- ============ 报错排查 ============ -->
+  <section class="tab" id="tab-debug">
+    <div class="card">
+      <h3>🚨 报错排查中心</h3>
+      <p class="hint">公式报错别慌，先查下面这个速查表，再按排查流程走一遍。深度的错误处理课在<a href="javascript:void(0)" onclick="goTab('tutor');curLesson=7;renderLesson()">第 8 课</a>，遇到具体公式可直接用<a href="javascript:void(0)" onclick="goTab('parse')">公式解释器</a>拆解。</p>
+      <table class="err-tbl" id="err-tbl"></table>
+    </div>
+    <div class="sec-title">排查流程（5 步走）</div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>看错误值</b>：对照上面的速查表，先确定是什么类型的错误（#N/A、#VALUE!、#DIV/0!…）</li>
+        <li><b>看公式栏</b>：点击错误单元格，检查公式有没有拼错、引号是不是英文、括号是否配对</li>
+        <li><b>F9 分段检查</b>：选中公式里的一段按 F9 看它的计算结果，逐段定位出错的部分（看完按 Esc）</li>
+        <li><b>查数据本身</b>：60% 的"公式错误"其实是数据问题——文本格式数字、隐藏空格、格式不一致</li>
+        <li><b>兜底处理</b>：确定逻辑没问题后，用 IFERROR / IFNA 包一层，让表格显示友好提示</li>
+      </ol>
+    </div>
+    <div class="sec-title">典型报错场景排查</div>
+    <div id="debug-cases"></div>
+  </section>
+
+  <!-- ============ 我的收藏 ============ -->
+  <section class="tab" id="tab-fav">
+    <div class="card">
+      <h3>⭐ 我的收藏</h3>
+      <p class="hint">在函数详情、场景卡片、公式组合上点 <span class="fav-btn btn sm">☆ 收藏</span>，常用公式就会出现在这里（保存在本机浏览器，换设备不跟随）。</p>
+      <div id="fav-box"></div>
+    </div>
   </section>
 
   <!-- ============ 公式解释器 ============ -->
@@ -1087,6 +1166,80 @@ const SCENARIOS = [
  steps:['B2 本月总成本（人工+耗材+租金分摊）','C2 本月发货单数','相除得单票成本，ROUND 保留两位','单件成本同理：总成本/总件数'],
  alts:['=ROUND(IFERROR(B2/C2, 0), 2)&" 元/票"'],
  funcs:['iferror','round'], lesson:'l2'},
+/* 电商对账 */
+{id:'sc-ec-check', cat:'电商对账', title:'平台结算对账（订单金额 vs 结算金额）', keywords:['对账','结算','差异','核对','订单金额','平台','不平'],
+ formula:'=IF(ABS(B2-C2)>0.01, "差异", "一致")',
+ why:'平台结算金额和系统订单金额常因优惠、退款有出入。ABS 取差异绝对值，大于 0.01 元标「差异」，先把不平的挑出来。',
+ steps:['B2 系统订单金额、C2 平台结算金额','ABS(B2-C2) 算差异大小','>0.01 元标记「差异」（0.01 内算正常舍入）','筛出差异行后逐笔核对原因：优惠分摊/退款/手续费'],
+ alts:['=C2-B2（正=多结 负=少结，看方向）'],
+ funcs:['abs','if'], lesson:'l3'},
+{id:'sc-ec-refund', cat:'电商对账', title:'计算退款率', keywords:['退款率','退款','退货','售后','比例'],
+ formula:'=TEXT(COUNTIF(D:D, "退款")/COUNTA(D:D), "0.0%")',
+ why:'退款率 = 退款订单 ÷ 全部订单，COUNTIF 数状态、COUNTA 数总数，直接出百分比，电商健康度核心指标。',
+ steps:['D 列订单状态填「正常/退款」','COUNTIF(D:D,"退款") 数退款单','COUNTA(D:D) 数总单数','相除后 TEXT 显示 0.0%，按周按月跟踪'],
+ alts:['=COUNTIF(D:D, "退款")&"/"&COUNTA(D:D)'],
+ funcs:['countif','counta','text'], lesson:'l5'},
+{id:'sc-ec-aov', cat:'电商对账', title:'计算客单价', keywords:['客单价','客单','销售额','订单数','人均消费','uv价值'],
+ formula:'=IFERROR(ROUND(B2/C2, 2), 0)',
+ why:'客单价 = 总销售额 ÷ 订单数，衡量每单平均赚多少，是运营最常盯的指标之一。',
+ steps:['B2 期间总销售额、C2 有效订单数','相除得客单价，ROUND 保留两位','对比不同活动期的客单价找规律','和 UV 价值区分：客单价看订单，UV价值看访客'],
+ alts:['=IFERROR(B2/C2, 0)&" 元/单"'],
+ funcs:['iferror','round'], lesson:'l2'},
+{id:'sc-ec-cvr', cat:'电商对账', title:'计算转化率（成交/访客）', keywords:['转化率','成交','访客','曝光','下单率','cvr'],
+ formula:'=IFERROR(B2/C2, 0)',
+ why:'转化率 = 成交订单数 ÷ 访客数，反映页面和商品吸引力，是流量质量的核心判断。',
+ steps:['B2 成交订单数、C2 访客数（或 UV）','相除得转化率小数','设百分比格式显示 1.8%','有收藏加购数据可算收藏率：收藏数/访客数'],
+ alts:['=TEXT(IFERROR(B2/C2, 0), "0.0%")'],
+ funcs:['iferror','text'], lesson:'l2'},
+{id:'sc-ec-multi', cat:'电商对账', title:'多平台销售额汇总（淘宝+京东+拼多多）', keywords:['多平台','淘宝','京东','拼多多','汇总','店铺','平台'],
+ formula:'=SUMIFS(C:C, A:A, E2)',
+ why:'所有平台的订单放一个表里，SUMIFS 按平台列（A 列）汇总各自销售额，E2 下拉切换平台。',
+ steps:['订单表加一列「平台」','E2 放平台名（配合数据验证下拉）','=SUMIFS(C:C, A:A, E2) 汇总该平台金额','要按「平台+日期」再汇总就多加一组条件'],
+ alts:['=SUMIF(A:A, "淘宝", C:C)'],
+ funcs:['sumifs','sumif'], lesson:'l5'},
+{id:'sc-ec-coupon', cat:'电商对账', title:'优惠券核销统计', keywords:['优惠券','核销','券','满减','使用情况','营销'],
+ formula:'=COUNTIFS(A:A, E2, C:C, "已核销")',
+ why:'发出去的券有多少被用了：按券种（E2）和核销状态两个条件数，一目了然。',
+ steps:['A 列券种、B 列面额、C 列状态（已核销/未使用/过期）','COUNTIFS(A:A,E2,C:C,"已核销") 数核销数','算核销率：核销数/发券总数','核销金额：=SUMIFS(B:B, A:A, E2, C:C, "已核销")'],
+ alts:['=SUMIFS(B:B, A:A, E2, C:C, "已核销")'],
+ funcs:['countifs','sumifs'], lesson:'l5'},
+/* 短视频统计 */
+{id:'sc-sv-cpr', cat:'短视频统计', title:'计算视频完播率', keywords:['完播率','完播','播放','视频','cpr','看完'],
+ formula:'=IFERROR(B2/C2, 0)',
+ why:'完播率 = 完播人数 ÷ 播放人数，衡量内容质量的核心指标，完播率高的视频更容易被推荐。',
+ steps:['B2 完播人数（或完播次数）、C2 播放人数','相除得完播率','设百分比格式显示','对比不同选题的完播率，找内容方向'],
+ alts:['=TEXT(IFERROR(B2/C2, 0), "0.0%")'],
+ funcs:['iferror','text'], lesson:'l2'},
+{id:'sc-sv-eng', cat:'短视频统计', title:'计算点赞率 / 互动率', keywords:['点赞率','互动率','点赞','评论','转发','互动'],
+ formula:'=IFERROR(B2/C2, 0)',
+ why:'互动率 = 点赞评论等互动量 ÷ 播放量，衡量粉丝粘性，比单纯播放量更能说明内容质量。',
+ steps:['B2 互动总量（赞+评+转）、C2 播放量','相除得互动率','想拆开看：点赞率 = 点赞/播放，评论率 = 评论/播放','做矩阵时统一口径再横向对比'],
+ alts:['=TEXT(IFERROR((D2+E2+F2)/C2, 0), "0.00%")（赞评转加总）'],
+ funcs:['iferror','text'], lesson:'l2'},
+{id:'sc-sv-fan', cat:'短视频统计', title:'计算涨粉率', keywords:['涨粉','粉丝','新增粉丝','涨粉率','掉粉','账号'],
+ formula:'=IFERROR((B2-C2)/C2, 0)',
+ why:'涨粉率 =（本期粉丝 - 上期粉丝）÷ 上期粉丝，衡量账号增长速度，和新粉数配合看更全面。',
+ steps:['B2 本期总粉丝、C2 上期总粉丝','(B2-C2) 得净增粉丝','除以 C2 得涨粉率（负数为掉粉）','对比自然增长和投流期的涨粉率'],
+ alts:['=TEXT(IFERROR((B2-C2)/C2, 0), "0.0%")'],
+ funcs:['iferror','text'], lesson:'l2'},
+{id:'sc-sv-viral', cat:'短视频统计', title:'统计爆款视频占比', keywords:['爆款','播放量','10万','百万','占比','流量'],
+ formula:'=TEXT(COUNTIF(B:B, ">=100000")/COUNTA(B:B), "0.0%")',
+ why:'把播放量超过 10 万的算作爆款，爆款占比 = 爆款数 ÷ 视频总数，衡量整体出爆率。',
+ steps:['B 列是各视频播放量','COUNTIF(B:B,">=100000") 数爆款数','COUNTA(B:B) 数视频总数','相除得爆款占比，阈值按自己情况改'],
+ alts:['=COUNTIF(B:B, ">=100000")&"/"&COUNTA(B:B)'],
+ funcs:['countif','counta','text'], lesson:'l5'},
+{id:'sc-sv-top', cat:'短视频统计', title:'提取播放量/互动量 TOP 榜', keywords:['top','排行榜','前几名','播放量最高','爆款榜','榜单'],
+ formula:'=LARGE($B$2:$B$100, ROW(A1))',
+ why:'LARGE 取第 K 大，ROW(A1) 下拉自动变成第 1、第 2…，配合 INDEX+MATCH 能带出视频标题。',
+ steps:['B 列播放量，=LARGE($B$2:$B$100, ROW(A1)) 向下拖出前 N 名','带标题：=INDEX($A$2:$A$100, MATCH(LARGE($B$2:$B$100,1), $B$2:$B$100, 0))','区域务必 $ 锁定','并列值会重复，可加辅助列去重'],
+ alts:['=INDEX($A$2:$A$100, MATCH(LARGE($B$2:$B$100,1), $B$2:$B$100, 0))'],
+ funcs:['large','index','match'], lesson:'l5'},
+{id:'sc-sv-cum', cat:'短视频统计', title:'粉丝增长累计曲线', keywords:['累计','涨粉曲线','粉丝增长','累计粉丝','增长趋势'],
+ formula:'=SUM($B$2:B2)',
+ why:'B 列是每日新增粉丝，起点锁死、终点随行号变化，SUM 累加出「累计粉丝」，直接画趋势图。',
+ steps:['B 列是每日净增粉丝（新增-取关）','=SUM($B$2:B2) 向下拖出累计值','第 N 行 = 第 N 天累计粉丝数','选中日期和累计列插入折线图看增长曲线'],
+ alts:['=IF(B2="", "", SUM($B$2:B2))'],
+ funcs:['sum'], lesson:'l2'},
 /*__SCENARIOS__*/
 ];
 const LESSONS = [
@@ -1309,7 +1462,70 @@ const TIPS = [
 /* ================= 工具函数 ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const attr = s => esc(s).replace(/"/g,"&quot;");
 const fmlCode = t => `<code class="fml">${esc(t)}</code>`;
+
+/* ================= 收藏（localStorage，失败时降级为内存） ================= */
+const store=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return localStorage;}catch(e){const m={};return{getItem:k=>(k in m)?m[k]:null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};}})();
+const FAV_KEY="fa_favs_v1";
+function getFavs(){ try{ const s=store.getItem(FAV_KEY); const a=s?JSON.parse(s):[]; return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function saveFavs(a){ try{ store.setItem(FAV_KEY, JSON.stringify(a)); }catch(e){} }
+function isFav(type,id){ return getFavs().some(f=>f.type===type&&f.id===id); }
+function toggleFav(type,id,name,formula,cat){
+  let a=getFavs(); const i=a.findIndex(f=>f.type===type&&f.id===id);
+  if(i>=0) a.splice(i,1); else a.unshift({type,id,name,formula,cat,t:Date.now()});
+  saveFavs(a); return i<0;
+}
+function favBtnHTML(type,id,name,formula,cat){
+  const on=isFav(type,id);
+  return `<button class="btn sm fav-btn ${on?"starred":""}" data-fav-type="${type}" data-fav-id="${attr(id)}" data-fav-name="${attr(name)}" data-fav-formula="${attr(formula)}" data-fav-cat="${attr(cat)}">${on?"★ 已收藏":"☆ 收藏"}</button>`;
+}
+function refreshFavButtons(){
+  document.querySelectorAll("[data-fav-type]").forEach(b=>{
+    const on=isFav(b.dataset.favType,b.dataset.favId);
+    b.classList.toggle("starred",on);
+    b.textContent=on?"★ 已收藏":"☆ 收藏";
+  });
+}
+const FAV_TYPE_LABEL={fn:"函数",sc:"场景",cb:"组合"};
+function favJump(f){
+  if(f.type==="fn"){ fnQ="";fnCat="全部";goTab("lib");renderLib();selectFn(f.id); }
+  else if(f.type==="sc"){ goTab("home");jumpScenario(f.id); }
+  else if(f.type==="cb"){ cbCat="全部";goTab("adv");renderAdv();selectCombo(f.id); }
+}
+function renderFavs(){
+  const a=getFavs();
+  const box=$("#fav-box");
+  if(!a.length){ box.innerHTML=`<div class="empty">还没有收藏任何公式 📭<br>去 <a href="javascript:goTab('lib')">函数百科</a>、<a href="javascript:goTab('home')">场景推荐</a> 或 <a href="javascript:goTab('adv')">高级技巧</a> 里点 ☆ 收藏</div>`; return; }
+  const order=["fn","sc","cb"];
+  const byType={}; a.forEach(f=>{ (byType[f.type]=byType[f.type]||[]).push(f); });
+  let html=`<div class="fav-head"><span class="hint">共 ${a.length} 条收藏 · 点名称可跳转详情</span><button class="btn sm" id="fav-clear">🗑 清空收藏</button></div>`;
+  order.forEach(t=>{
+    if(!byType[t]) return;
+    html+=`<div class="fav-type">${FAV_TYPE_LABEL[t]}（${byType[t].length}）</div>`;
+    html+=byType[t].map(f=>`<div class="card" style="padding:14px 16px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="tag g">${esc(f.cat||FAV_TYPE_LABEL[t])}</span>
+        <a href="javascript:void(0)" class="fav-link" data-fj="${f.type}:${attr(f.id)}" style="font-weight:600;color:var(--green-d)">${esc(f.name)}</a>
+        <span class="hint" style="flex:1;min-width:160px">${fmlCode(f.formula)}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn sm copy" data-copy="${attr(f.formula)}">复制</button>
+          <button class="btn sm" data-unfav="${f.type}:${attr(f.id)}">取消收藏</button>
+        </div>
+      </div>
+    </div>`).join("");
+  });
+  box.innerHTML=html;
+  box.querySelectorAll("[data-unfav]").forEach(b=>b.onclick=()=>{
+    const [t,id]=b.dataset.unfav.split(":");
+    saveFavs(getFavs().filter(f=>!(f.type===t&&f.id===id))); refreshFavButtons(); renderFavs();
+  });
+  box.querySelectorAll(".fav-link").forEach(l=>l.onclick=()=>{
+    const [t,id]=l.dataset.fj.split(":"); favJump({type:t,id});
+  });
+  const cl=box.querySelector("#fav-clear");
+  if(cl) cl.onclick=()=>{ saveFavs([]); refreshFavButtons(); renderFavs(); };
+}
 
 function copyText(txt, btn){
   const done = ()=>{ const o=btn.textContent; btn.textContent="✓ 已复制"; setTimeout(()=>btn.textContent=o,1500); };
@@ -1334,6 +1550,9 @@ function goTab(name){
   if(name==="lib") renderLib();
   if(name==="tutor") renderLessons();
   if(name==="adv") renderAdv();
+  if(name==="quiz") renderQuiz();
+  if(name==="debug") renderDebug();
+  if(name==="fav") renderFavs();
   window.scrollTo({top:0});
 }
 $("#nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) goTab(b.dataset.tab); });
@@ -1369,6 +1588,7 @@ function scenarioCard(s){
   return `<div class="card s-card">
     <div class="fhead">
       <span class="tag g">${esc(s.cat)}</span><h3>${esc(s.title)}</h3>
+      <span style="margin-left:auto">${favBtnHTML("sc", s.id, s.title, s.formula, s.cat)}</span>
     </div>
     <div>推荐公式：${fmlCode(s.formula)} <button class="btn sm copy" data-copy="${esc(s.formula)}">复制</button></div>
     <div class="why">💡 为什么推荐它：${esc(s.why)}</div>
@@ -1384,7 +1604,7 @@ function renderAllScenarios(cat){
   const list=cat==="全部"?SCENARIOS:SCENARIOS.filter(s=>s.cat===cat);
   $("#s-all").innerHTML=`<div class="sec-title">全部场景（${list.length}）</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      ${["全部","办公通用","仓储物流","财务统计","教学统计"].map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("")}
+      ${["全部","办公通用","仓储物流","电商对账","短视频统计","财务统计","教学统计"].map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("")}
     </div>
     <div class="fgrid">${list.map(s=>`<div class="fcard" onclick="jumpScenario('${s.id}')"><div class="fn" style="color:var(--green-d);font-family:inherit;font-size:14.5px">${esc(s.title)}</div><p style="min-height:0;margin:6px 0">${fmlCode(s.formula)}</p></div>`).join("")}</div>`;
   $("#s-all").querySelectorAll("[data-cat]").forEach(c=>c.onclick=()=>renderAllScenarios(c.dataset.cat));
@@ -1448,7 +1668,12 @@ function renderFnDetail(id){
   if(!f){ box.innerHTML=""; return; }
   const ex=f.exNote?`<div class="exnote">💬 ${esc(f.exNote)}</div>`:"";
   box.innerHTML=`<div class="card">
-    <div class="fhead"><span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span><h3>${f.name}</h3></div>
+    <div class="fhead"><span class="tag ${fnCatTag(f.cat)}">${esc(f.cat)}</span><h3>${f.name}</h3>
+      <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm copy" data-copy="${attr(f.example)}">复制示例</button>
+        ${favBtnHTML("fn", f.id, f.name, f.example, f.cat)}
+      </div>
+    </div>
     <p class="hint" style="margin-bottom:14px">${esc(f.desc)}</p>
     <div class="dsec"><span class="dlabel">语法</span><div>${fmlCode(f.syntax)}</div></div>
     <div class="dsec"><span class="dlabel">参数说明</span>${fmtParams(f.params)}</div>
@@ -1499,7 +1724,9 @@ function renderComboDetail(id){
   if(!c){ box.innerHTML=""; return; }
   const partsHtml=c.parts.map((p,i)=>`<div style="margin:6px 0"><span class="ai" style="display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;background:var(--blue-l);color:var(--blue);border-radius:50%;font-size:11px;font-weight:700;margin-right:6px">${i+1}</span><b>${esc(p.f)}</b><br><span style="color:var(--ink2);font-size:13px;padding-left:26px">${esc(p.mean)}</span></div>`).join("");
   box.innerHTML=`<div class="card">
-    <div class="fhead"><span class="tag g">${esc(c.cat)}</span><h3 style="font-size:17px;color:var(--ink)">${esc(c.title)}</h3></div>
+    <div class="fhead"><span class="tag g">${esc(c.cat)}</span><h3 style="font-size:17px;color:var(--ink)">${esc(c.title)}</h3>
+      <div style="margin-left:auto">${favBtnHTML("cb", c.id, c.title, c.formula, c.cat)}</div>
+    </div>
     <p class="hint" style="margin-bottom:12px">🎯 适用：${esc(c.scene)}</p>
     <div>组合公式：${fmlCode(c.formula)} <button class="btn sm copy" data-copy="${esc(c.formula)}">复制</button></div>
     <div class="dsec" style="margin-top:14px"><span class="dlabel">逐步拆解（每一部分在干嘛）</span>${partsHtml}</div>
@@ -1519,6 +1746,151 @@ function renderTips(){
     ${t.note?`<div class="notice" style="margin-top:8px;font-size:12px">${esc(t.note)}</div>`:""}
   </div>`).join("");
 }
+
+/* ================= 报错排查 ================= */
+const DEBUG_CASES=[
+{title:'VLOOKUP 报 #N/A', sym:'明明有这个人，为什么查不到？', steps:['用 COUNTIF(B:B, A2) 确认查找值在数据里到底存不存在','检查格式是否一致：一边文本一边数字会导致匹配失败','检查区域第一列是不是查找列（VLOOKUP 只查第一列）','检查有没有隐藏空格或全角字符 → 先 TRIM / SUBSTITUTE 清理','最后用 IFNA 兜底显示友好提示'], fix:'=IFNA(VLOOKUP(A2, B:D, 3, 0), "未找到")'},
+{title:'除法报 #DIV/0!', sym:'分母是空单元格或 0', steps:['点开看分母单元格是不是真空（还是看起来空但有空格）','决定兜底方式：补 0、显示占位符、还是先判断再除','用 IFERROR 或先判断 IF(分母=0, 0, 分子/分母)'], fix:'=IFERROR(B2/C2, 0)'},
+{title:'求和结果 0', sym:'明明有数字，SUM 出来却是 0', steps:['选中该列看状态栏：若显示「计数」而非「数值计数」，说明是文本数字','全选该列 → 数据 → 分列 → 直接点完成（秒转数字）','或在公式里用 -- / VALUE 转换','顺便检查有没有全角数字或单位文字'], fix:'=SUM(--A2:A10)（数组公式，老版本 Ctrl+Shift+Enter）'},
+{title:'日期显示成一串数字', sym:'44567 这种数字其实是日期', steps:['日期本质是数字，没设格式就会显示序列值，不是算错','选中单元格 → 设置单元格格式 → 日期','公式结果想固定格式用 TEXT(...,"yyyy-mm-dd")'], fix:'=TEXT(A2, "yyyy-mm-dd")'},
+{title:'改了数据公式结果不变', sym:'数据更新了公式不跟着算', steps:['检查是否手动计算模式：公式 → 计算选项 → 自动','按 F9 强制重算全表','检查单元格格式是否被设成文本（公式没执行，设常规后重输）','整列文本转数值：复制空白格 → 选择性粘贴 → 乘'], fix:'按 F9 强制重算'},
+{title:'#VALUE! 文本参与计算', sym:'对带文字的内容做加减就报错', steps:['点开看引用的单元格是不是带汉字或单位（如 "100元"）','去掉单位或用公式提取数字','日期文本用 DATEVALUE，数字文本用 VALUE','数据规范后错误自然消失'], fix:'=VALUE(SUBSTITUTE(A2, "元", ""))'}
+];
+function renderDebug(){
+  $("#err-tbl").innerHTML=`<tr><th>错误值</th><th>含义</th><th>怎么解决</th></tr>`+ERRORS.map(e=>`<tr><td>${e[0]}</td><td>${esc(e[1].split("。")[0])}</td><td>${esc(e[1])}</td></tr>`).join("");
+  $("#debug-cases").innerHTML=DEBUG_CASES.map(c=>`<div class="card debug-card">
+    <div class="sym">🔧 ${esc(c.title)}</div>
+    <div class="hint" style="margin-bottom:8px">症状：${esc(c.sym)}</div>
+    <ol class="steps">${c.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+    <div>解法公式：${fmlCode(c.fix)}</div>
+  </div>`).join("");
+}
+
+/* ================= 每日小测 ================= */
+const QUIZ=[
+{t:'VLOOKUP',q:'VLOOKUP 最后一个参数写 0 表示什么？',o:['近似匹配','精确匹配','随机匹配','文本匹配'],a:1,e:'0=精确匹配，必须找到完全一致的值；写 1 是近似匹配，需要数据升序排列。'},
+{t:'VLOOKUP',q:'=VLOOKUP(A2, B:D, 3, 0) 返回的是哪一列的值？',o:['B 列','C 列','D 列','A 列'],a:2,e:'区域 B:D 共 3 列：B=1、C=2、D=3，第 3 列是 D 列。'},
+{t:'VLOOKUP',q:'VLOOKUP 的查找区域为什么要加 $ 绝对引用？',o:['不加会卡顿','拖公式时区域跟着跑会查错','为了美观','防止别人修改'],a:1,e:'不加 $ 时向下拖公式，区域会整体下移，查找范围就错了。'},
+{t:'VLOOKUP',q:'VLOOKUP 报 #N/A 最常见的原因是？',o:['除数为 0','找不到查找值或格式不一致','括号少一个','版本太低'],a:1,e:'#N/A 最常见就是查找值在区域第一列里不存在，或两边格式不一致（文本/数字）。'},
+{t:'INDEX+MATCH',q:'=INDEX(A1:C10, 3, 2) 返回的是？',o:['第 3 行第 2 列','第 2 行第 3 列','第 3 列第 2 行','第 2 列第 3 行'],a:0,e:'INDEX(区域, 行号, 列号)，先写行再写列。'},
+{t:'INDEX+MATCH',q:'MATCH("张三", A1:A10, 0) 返回的是什么？',o:['张三的值','张三在第几个位置','张三所在的行数','是否找到'],a:1,e:'MATCH 返回的是「位置」（第几个），不是值本身。'},
+{t:'INDEX+MATCH',q:'INDEX+MATCH 比 VLOOKUP 强在什么地方？',o:['速度更快','可以反向查找（结果列在左边）','不用写 $','自动更新'],a:1,e:'INDEX+MATCH 结果列可以放在查找列左边，还支持多条件查找。'},
+{t:'XLOOKUP',q:'XLOOKUP 查找不到时想显示提示，怎么写？',o:['自动报错','自动显示 0','第 4 个参数自定义','忽略不管'],a:2,e:'XLOOKUP(查找值, 查找列, 返回列, 找不到时显示)，第 4 参数就是兜底提示。'},
+{t:'XLOOKUP',q:'XLOOKUP 相比 VLOOKUP 不需要哪个参数？',o:['查找值','区域','列序数','匹配方式'],a:2,e:'XLOOKUP 直接写返回列，不用数「第几列」，中间插入新列也不怕。'},
+{t:'IF',q:'=IF(B2>=60, "及格", "不及格")，B2=85 时结果是？',o:['不及格','及格','空白','报错'],a:1,e:'85 大于等于 60，条件成立，返回「及格」。'},
+{t:'IF',q:'IF 公式里的文本必须用什么引号？',o:['中文引号','英文双引号','单引号','不用引号'],a:1,e:'文本必须用英文双引号 ""，中文引号会导致 #NAME? 报错。'},
+{t:'IF',q:'多档判断（优/良/中/差）推荐用什么写法？',o:['堆十几层 IF','IFS 或 VLOOKUP 分档','AND 函数','SUM 函数'],a:1,e:'3 档以上用 IFS（新版本）或 VLOOKUP 近似匹配分档，可读性最好。'},
+{t:'IF',q:'=IF(AND(A1>60, A1<90), "中间段", "其他") 判断的是？',o:['60 到 90 之间','小于 60','大于 90','都没意义'],a:0,e:'AND 表示「同时满足」：大于 60 且小于 90。'},
+{t:'IFERROR',q:'IFERROR(公式, "未找到") 的作用是？',o:['公式出错时显示提示','加快计算速度','强制精确匹配','忽略所有错误'],a:0,e:'公式任何错误都会被替换成第 2 参数的提示，表格不再显示红叉。'},
+{t:'IFERROR',q:'只想拦截查找失败（#N/A）用哪个函数？',o:['IFERROR','IFNA','IF','NOT'],a:1,e:'IFNA 只拦截 #N/A，其他真实错误照常暴露，不会掩盖 bug。'},
+{t:'IFERROR',q:'IFERROR 的一个缺点是？',o:['速度太慢','会吞掉公式本身的 bug','不能用于 VLOOKUP','无法复制'],a:1,e:'IFERROR 拦截所有错误，排查问题时先摘掉它看原始错误再包回来。'},
+{t:'AND/OR',q:'OR(条件1, 条件2) 什么时候为 TRUE？',o:['两个都成立','任意一个成立','两个都不成立','永远为真'],a:1,e:'OR 只要有一个条件成立就返回 TRUE；AND 要全部成立。'},
+{t:'AND/OR',q:'下面哪种写法是正确的区间判断？',o:['60<A2<90','AND(A2>60, A2<90)','A2>60, A2<90','IF(60, A2, 90)'],a:1,e:'Excel 不认连写不等式，要拆成两个条件用 AND 连接。'},
+{t:'SUM',q:'=SUM(A1:A5) 会把什么排除在外？',o:['空单元格','文本和逻辑值','负数','小数'],a:1,e:'SUM 忽略文本和逻辑值，只对数字求和。'},
+{t:'SUM',q:'Alt + = 快捷键的作用是？',o:['打开函数库','自动求和','插入图表','打开帮助'],a:1,e:'Alt+= 一键对上方或左侧的连续数字求和。'},
+{t:'SUMIF',q:'=SUMIF(B:B, "销售部", C:C) 的含义是？',o:['B 列是销售部时对 C 列求和','C 列是销售部时对 B 列求和','对 B 列和 C 列全部求和','销售部的人数'],a:0,e:'条件区域 B 列满足「销售部」的行，对应的 C 列数值相加。'},
+{t:'SUMIF',q:'SUMIF 的条件可以引用单元格吗？',o:['可以','不行','必须加引号','只能写数字'],a:0,e:'=SUMIF(B:B, E1, C:C)，改 E1 的值就改条件，是推荐写法。'},
+{t:'SUMIF',q:'SUMIFS 的求和区域放在第几个参数？',o:['第一个','第二个','第三个','最后一个'],a:0,e:'SUMIFS(求和区域, 条件区域1, 条件1, ...) 求和区域在最前面，和 SUMIF 相反。'},
+{t:'COUNTIF',q:'COUNTIF(B2:B100, ">=60") 统计的是？',o:['60 分以下的人数','60 分及以上的人数','正好 60 分的人数','非空人数'],a:1,e:'条件是 >=60，即 60 分及以上的人数。'},
+{t:'COUNTIF',q:'COUNTIF(A:A, "张*") 统计的是什么？',o:['所有姓张的','名字中间带张的','含 * 号的','叫张三个人'],a:0,e:'* 是通配符，表示任意一串字符，「张*」= 以张开头的所有内容。'},
+{t:'COUNTIF',q:'COUNTIF 和 COUNT 的区别是？',o:['没有区别','COUNTIF 可以按条件计数','COUNTIF 数文本','COUNT 有条件'],a:1,e:'COUNT 只数数字个数；COUNTIF 按你给的条件来数。'},
+{t:'COUNTIFS',q:'COUNTIFS 里多个条件之间的关系是？',o:['满足任一即可','必须同时满足','满足第一个即可','随机满足'],a:1,e:'COUNTIFS 所有条件要同时满足，是「且」的关系。'},
+{t:'COUNTIFS',q:'统计 60 到 80 分之间的写法是？',o:['COUNTIFS(B:B, ">60", B:B, "<80")','COUNTIF(B:B, "60-80")','IF(B:B, "60:80")','SUM(B:B, 60, 80)'],a:0,e:'用两个条件夹出区间：大于 60 且小于 80。'},
+{t:'AVERAGE',q:'AVERAGE 会忽略什么？',o:['0 值','负数','文本和空单元格','小数'],a:2,e:'AVERAGE 只对数字求平均，忽略文本和空单元格；但 0 值会计入。'},
+{t:'AVERAGE',q:'想去掉 0 分再求平均怎么写？',o:['AVERAGEIF(B:B, "<>0")','AVERAGE(0)','手动筛选','先删掉 0'],a:0,e:'AVERAGEIF(区域, "<>0") 跳过 0 值求平均。'},
+{t:'RANK',q:'=RANK(B2, $B$2:$B$100, 0) 里的 0 表示？',o:['升序','降序','精确匹配','文本'],a:1,e:'0 或省略表示降序（分高名次靠前）；写 1 才是升序。'},
+{t:'RANK',q:'RANK 公式的区域忘记加 $ 会怎样？',o:['结果变慢','向下拖公式区域跑偏','无法计算','没有任何影响'],a:1,e:'RANK 是每个格子都写区域，不加 $ 拖动后区域会跟着变。'},
+{t:'SUMPRODUCT',q:'=SUMPRODUCT((A:A="销售部")*C:C) 计算的是？',o:['按条件求和','数组相乘','求平均值','求最大值'],a:0,e:'条件 TRUE 当 1 用，乘上金额后相加，就是按条件求和。'},
+{t:'SUMPRODUCT',q:'老版本去重计数的经典公式是？',o:['SUMPRODUCT(1/COUNTIF(区域, 区域))','COUNTIF(区域, 1)','SUM(区域)','COUNT(区域)'],a:0,e:'1/次数 再求和：每个不重复值恰好贡献 1。'},
+{t:'SUMPRODUCT',q:'SUMPRODUCT 各区域长度不一致会怎样？',o:['自动截断','报 #VALUE!','补 0','忽略'],a:1,e:'SUMPRODUCT 要求所有区域长度一致，否则返回 #VALUE!。'},
+{t:'TEXT',q:'TEXT(A2, "0.00") 的作用是？',o:['保留两位小数','取整','加千分位','转百分比'],a:0,e:'"0.00" 表示强制显示两位小数。'},
+{t:'TEXT',q:'TEXT 函数的结果是什么类型？',o:['数字','文本','日期','逻辑值'],a:1,e:'TEXT 结果是文本，不能再直接参与计算。'},
+{t:'TEXT',q:'要把数字显示成百分比怎么格式化？',o:['TEXT(A2, "0%")','TEXT(A2, "0.0")','TEXT(A2, "#")','TEXT(A2, "00")'],a:0,e:'格式代码 "0%" 自动乘 100 加百分号。'},
+{t:'MID',q:'从身份证号提取出生日期用哪个公式？',o:['MID(A2, 7, 8)','LEFT(A2, 8)','RIGHT(A2, 8)','MID(A2, 1, 8)'],a:0,e:'18 位身份证第 7 位起是 8 位出生日期。'},
+{t:'MID',q:'MID(A2, 4, 3) 表示？',o:['从第 4 位开始取 3 个字符','从第 3 位开始取 4 个','取第 4 个字符 3 次','从第 7 位开始'],a:0,e:'MID(文本, 开始位置, 字符数)：第 4 位起取 3 个。'},
+{t:'MID',q:'MID 截取出来的内容是什么类型？',o:['数字','文本','日期','错误'],a:1,e:'MID 返回文本，要参与计算可以加 -- 转换。'},
+{t:'LEFT/RIGHT',q:'RIGHT(A2, 4) 取的是？',o:['前 4 位','后 4 位','中间 4 位','第 4 位'],a:1,e:'RIGHT 从右边取，RIGHT(A2,4) 是最后 4 位。'},
+{t:'LEFT/RIGHT',q:'提取手机号后四位用？',o:['RIGHT(A2, 4)','LEFT(A2, 4)','MID(A2, 4, 4)','LEN(A2)'],a:0,e:'RIGHT 从右取 4 位就是手机号后四位。'},
+{t:'LEN',q:'LEN(A2) 返回的是什么？',o:['数值大小','字符个数','字节数','行号'],a:1,e:'LEN 返回文本的字符个数，一个汉字算 1 个。'},
+{t:'LEN',q:'校验身份证位数正确性的公式是？',o:['IF(LEN(A2)=18, "正常", "异常")','IF(A2=18, "正常", "异常")','COUNTIF(A2, 18)','MID(A2, 18, 1)'],a:0,e:'LEN 数出位数，和 18 比较即可。'},
+{t:'拼接',q:'拼接单元格内容用什么符号？',o:['+ 号','& 号','空格','# 号'],a:1,e:'& 是拼接符：=A2&" - "&B2。'},
+{t:'拼接',q:'CONCAT 和 & 的区别是？',o:['CONCAT 更快','CONCAT 支持拼接整个区域','& 不能拼接','没有区别'],a:1,e:'CONCAT(区域) 能一次拼接整片区域；& 适合少量拼接。'},
+{t:'DATEDIF',q:'DATEDIF(A2, TODAY(), "y") 返回的是？',o:['月数','整年数','天数','周数'],a:1,e:'单位 "y" 返回整年数，算工龄年龄常用。'},
+{t:'DATEDIF',q:'DATEDIF 的单位 "ym" 表示？',o:['忽略年的月数','整月数','整年数','天数'],a:0,e:'"ym" = 忽略年和日，只算月；常用于「几年几个月」。'},
+{t:'DATEDIF',q:'DATEDIF 的参数顺序是？',o:['结束日期在前','开始日期在前','随便写','都要加引号'],a:1,e:'开始日期在前、结束日期在后，写反会报错。'},
+{t:'TODAY',q:'TODAY() 返回的是？',o:['固定日期','当天日期','当前日期时间','随机日期'],a:1,e:'TODAY 每天自动更新；要固定日期按 Ctrl+; 输入。'},
+{t:'TODAY',q:'判断合同是否已到期怎么写？',o:['IF(B2>TODAY(), "已到期", ...)','IF(TODAY()>B2, "已到期", ...)','IF(B2=今天, ...)','SUM(B2, TODAY)'],a:1,e:'到期日 B2 小于今天（TODAY()>B2）就是已到期。'},
+{t:'WEEKDAY',q:'WEEKDAY(A2, 2) 返回 6 表示星期几？',o:['周六','周日','周五','错误'],a:0,e:'返回类型 2：周一=1 到 周日=7，6 是周六。'},
+{t:'WEEKDAY',q:'判断周末的公式是？',o:['WEEKDAY(A2, 2)>5','WEEKDAY(A2, 2)<5','WEEKDAY(A2)=6','DAY(A2)>5'],a:0,e:'返回类型 2 时，>5 就是周六（6）周日（7）。'},
+{t:'NETWORKDAYS',q:'NETWORKDAYS 默认排除哪些天？',o:['法定节假日','周六周日','调休日','所有休息日'],a:1,e:'默认排除周六日；法定节假日要手动在第三参数列出。'},
+{t:'NETWORKDAYS',q:'要额外排除法定节假日怎么做？',o:['把节假日写在第三参数区域','自动识别','改第一参数','做不到'],a:0,e:'NETWORKDAYS(开始, 结束, 节假日区域) 第三个参数列节假日。'},
+{t:'ROUND',q:'ROUND(3.14159, 2) 的结果是？',o:['3.14','3.15','3.1','3.141'],a:0,e:'四舍五入保留两位小数：3.14159 → 3.14。'},
+{t:'ROUND',q:'只想「舍」不想「入」用哪个函数？',o:['ROUNDUP','ROUNDDOWN','INT','CEILING'],a:1,e:'ROUNDDOWN 只舍不入；ROUNDUP 只入不舍。'},
+{t:'ROUND',q:'ROUND(45.6, -1) 的结果是？',o:['40','50','45','46'],a:1,e:'-1 表示舍入到十位，45.6 → 50。'},
+{t:'CEILING',q:'=CEILING(33/24, 1) 的结果是？',o:['1','2','1.375','33'],a:1,e:'33÷24≈1.375，向上取整到 1 的倍数得 2（箱）。'},
+{t:'CEILING',q:'按整箱发货计算箱数的标准姿势是？',o:['CEILING(件数/箱规, 1)','SUM(件数, 箱规)','IF(件数>箱规, 1)','MOD(件数, 箱规)'],a:0,e:'先除得到小数箱数，再向上取整，零头按一箱算。'},
+{t:'MOD',q:'MOD(7, 2) 的结果是？',o:['3','1','0','2'],a:1,e:'7 ÷ 2 = 3 余 1，余数是 1。'},
+{t:'MOD',q:'判断一个数是奇数的公式是？',o:['MOD(数, 2)=1','MOD(数, 2)=0','MOD(数, 1)=1','IF(数>2)'],a:0,e:'奇数除以 2 余 1，MOD(数,2)=1 就是奇数。'},
+{t:'PMT',q:'年利率 3.6% 算月供，利率参数怎么写？',o:['3.6%','3.6%/12','3.6%*12','12/3.6%'],a:1,e:'月供必须用月利率：年利率除以 12。'},
+{t:'PMT',q:'PMT 算出的结果通常是负数，是因为？',o:['公式写错了','表示每期支出','利率为负','期数太长'],a:1,e:'PMT 按现金流方向输出：负数表示支出，加 - 或 ABS 转正。'},
+{t:'FV',q:'FV 函数计算的是？',o:['现值','终值（到期多少钱）','利率','期数'],a:1,e:'FV=Future Value 未来价值，算存款/理财到期总额。'},
+{t:'SUBTOTAL',q:'SUBTOTAL(9, 区域) 里的 9 表示？',o:['计数','求和','平均','最大'],a:1,e:'功能码 9=求和；2=计数、1=平均。'},
+{t:'SUBTOTAL',q:'SUBTOTAL 想忽略手动隐藏的行用什么功能码？',o:['9','100','109','901'],a:2,e:'在功能码上加 100（如 109 求和）表示忽略手动隐藏的行。'},
+{t:'ABS',q:'ABS(-5) 的结果是？',o:['5','-5','0','错误'],a:0,e:'ABS 取绝对值，去掉正负号。'},
+{t:'ABS',q:'盘点差异不想区分盘盈盘亏怎么写？',o:['ABS(账面-实盘)','账面-实盘','SUM(账面, 实盘)','IF(账面, 实盘)'],a:0,e:'ABS 让差异永远是正数，只看差异大小。'},
+{t:'ROW',q:'ROW(A1) 向下拖的常见用途是？',o:['自动序号','排名','求和','查找'],a:0,e:'ROW(A1)=1，向下拖变 2、3、4，就是自动序号。'},
+{t:'ROW',q:'ROW() 不填参数返回什么？',o:['当前行号','当前列号','工作簿名','0'],a:0,e:'ROW() 返回公式所在行的行号。'},
+{t:'常识',q:'Excel 公式必须以什么开头？',o:['字母','等号 =','@ 符号','# 号'],a:1,e:'以 = 开头才会被识别为公式，否则只是文本。'},
+{t:'常识',q:'绝对引用的符号是？',o:['%','$','&','#'],a:1,e:'在列标和行号前加 $（如 $B$2）锁定引用，按 F4 快速切换。'},
+{t:'常识',q:'编辑公式时按 F4 的作用是？',o:['刷新页面','切换引用方式（加 $）','自动求和','保存文件'],a:1,e:'F4 循环切换：A1 → $A$1 → A$1 → $A1。'},
+{t:'常识',q:'用 F9 调试公式后，正确退出方式是？',o:['按回车','按 Esc','按保存','关闭表格'],a:1,e:'按回车会把那段求值结果替换成死值，公式就没了；按 Esc 退出。'},
+{t:'常识',q:'文本格式的数字求和为 0，怎么转成真数字？',o:['用 -- 或 *1 或 VALUE','重新输入一遍','改字体颜色','排个序'],a:0,e:'=--"123"、=VALUE(A2) 或乘 1，都能把文本数字转数值。'},
+{t:'常识',q:'通配符 * 表示？',o:['任意一串字符','单个字符','转义符','结束符'],a:0,e:'* 任意一串字符；? 单个字符；~ 是转义符。'},
+{t:'常识',q:'跨工作表引用的正确写法是？',o:['表名!区域','表名.区域','表名:区域','区域!表名'],a:0,e:'如 1月!B:B；表名以数字开头要加单引号：\'1月\'!B:B。'},
+{t:'常识',q:'条件格式整行标红，公式里要锁什么？',o:['锁行号','锁列标','整个区域','不用锁'],a:1,e:'从活动单元格视角写公式，用 $C2 锁列，整行才会统一判断。'},
+{t:'常识',q:'数据验证的「序列」用来做什么？',o:['做下拉列表防录错','限制数字大小','给单元格加密','自动排序'],a:0,e:'序列 = 下拉选项，从源头杜绝录入脏数据。'}
+];
+let quizSet=[], quizDone=0, quizRight=0;
+function seededRand(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function shuffleWith(rnd,arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function daySeed(){ const d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function pickQuiz(seed){
+  quizSet=shuffleWith(seededRand(seed),QUIZ).slice(0,5).map(q=>Object.assign({},q));
+  quizDone=0; quizRight=0;
+}
+function renderQuiz(){
+  $("#quiz-count").textContent=QUIZ.length;
+  if(!quizSet.length) pickQuiz(daySeed());
+  const box=$("#quiz-box");
+  box.innerHTML=quizSet.map((q,i)=>`<div class="quiz-card" id="q-${i}">
+    <div class="quiz-q"><span class="qt">${esc(q.t)}</span>${esc(q.q)}</div>
+    ${q.o.map((op,j)=>`<button class="qo" data-q="${i}" data-o="${j}">${String.fromCharCode(65+j)}. ${esc(op)}</button>`).join("")}
+    <div class="quiz-exp" id="qe-${i}"></div>
+  </div>`).join("");
+  box.querySelectorAll(".qo").forEach(b=>b.onclick=()=>answerQuiz(+b.dataset.q, +b.dataset.o));
+  $("#quiz-score").textContent=quizDone?`已答 ${quizDone}/${quizSet.length} · 答对 ${quizRight}`:"未开始";
+}
+function answerQuiz(qi,oi){
+  const q=quizSet[qi];
+  const card=$("#q-"+qi);
+  const btns=card.querySelectorAll(".qo");
+  if(btns[0].disabled) return;
+  const right=q.a===oi;
+  btns.forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.a) b.classList.add("correct");
+    else if(i===oi) b.classList.add("wrong");
+  });
+  const exp=$("#qe-"+qi);
+  exp.classList.add("show", right?"ok":"bad");
+  exp.textContent=(right?"✅ 答对了！":"❌ 答错了，正确答案是 "+String.fromCharCode(65+q.a)+"。")+" "+q.e;
+  quizDone++; if(right) quizRight++;
+  const tag=$("#quiz-score");
+  if(quizDone===quizSet.length) tag.textContent=`完成！答对 ${quizRight}/${quizSet.length}`+(quizRight>=4?" 🎉":"，再接再厉");
+  else tag.textContent=`已答 ${quizDone}/${quizSet.length} · 答对 ${quizRight}`;
+}
+$("#quiz-again").onclick=()=>{ pickQuiz((Date.now()%100000000)+quizDone); renderQuiz(); };
+$("#quiz-reset").onclick=()=>{ quizDone=0; quizRight=0; renderQuiz(); };
 
 /* ================= 分步教学 ================= */
 let curLesson=0, doneLessons=new Set();
@@ -1675,12 +2047,21 @@ $("#pa-btn").onclick=parseIt;
 document.addEventListener("click",e=>{
   const c=e.target.closest("[data-copy]");
   if(c){ copyText(c.dataset.copy,c); return; }
+  const fb=e.target.closest("[data-fav-type]");
+  if(fb){
+    const on=toggleFav(fb.dataset.favType, fb.dataset.favId, fb.dataset.favName, fb.dataset.favFormula, fb.dataset.favCat);
+    fb.classList.toggle("starred",on);
+    fb.textContent=on?"★ 已收藏":"☆ 收藏";
+    if(document.querySelector("#tab-fav").classList.contains("on")) renderFavs();
+    return;
+  }
   const g=e.target.closest("[data-go]");
   if(g){ goTab(g.dataset.go); if(g.dataset.fn){ fnQ="";fnCat="全部";renderLib();const el=$("#fc-"+g.dataset.fn);if(el){selectFn(g.dataset.fn);el.scrollIntoView({behavior:"smooth",block:"center"});}} if(g.dataset.ls){curLesson=LESSONS.findIndex(l=>l.id===g.dataset.ls);renderLesson();} }
 });
 
 /* ================= 启动 ================= */
 renderHot(); renderSamples();
+pickQuiz(daySeed()); renderQuiz();
 $("#q-in").value="根据姓名匹配成绩";
 recommend();
 </script>
