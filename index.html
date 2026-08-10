@@ -195,6 +195,7 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       <button class="on" data-tab="home">🏠 场景推荐</button>
       <button data-tab="lib">📚 函数百科</button>
       <button data-tab="tutor">🎓 分步教学</button>
+      <button data-tab="adv">⚡ 高级技巧</button>
       <button data-tab="parse">🔍 公式解释器</button>
     </nav>
   </div>
@@ -238,6 +239,21 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       <div class="lnav" id="lnav"></div>
       <div class="lcontent" id="lcontent"></div>
     </div>
+  </section>
+
+  <!-- ============ 高级技巧 ============ -->
+  <section class="tab" id="tab-adv">
+    <div class="card">
+      <h3>公式组合库</h3>
+      <p class="hint">单函数解决不了的事，组合来凑。这里收录 <span id="cb-count"></span> 个高频公式组合：每个组合拆解到「每一部分在干嘛」，照着拼就能用。点左侧组合，右侧看完整拆解。</p>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="cb-cats"></div>
+    </div>
+    <div class="fn-wrap">
+      <div class="fn-list" id="cb-list"></div>
+      <div class="fn-detail" id="cb-detail"></div>
+    </div>
+    <div class="sec-title">进阶技巧（实战手法）</div>
+    <div class="fgrid" id="cb-tips"></div>
   </section>
 
   <!-- ============ 公式解释器 ============ -->
@@ -1189,10 +1205,112 @@ const LESSONS = [
 /*__LESSONS_2__*/
 ];
 
+/* ================= 公式组合库 ================= */
+const COMBOS = [
+{id:'cb-im', cat:'查找组合', title:'INDEX + MATCH：任意方向查找', scene:'VLOOKUP 只能从左往右找；要右查左、或按多个条件查时用它',
+ formula:'=INDEX(结果列, MATCH(查找值, 查找列, 0))',
+ parts:[{f:'MATCH(查找值, 查找列, 0)',mean:'先在「查找列」里找到要找的人在第几行（0 表示精确匹配）'},{f:'INDEX(结果列, 行号)',mean:'再到「结果列」里取出同一行的值——结果列可以在查找列左边，突破了 VLOOKUP 的限制'}],
+ steps:['确定两个列：结果列（要取什么）和查找列（拿什么查）','内层 MATCH 负责「定位到第几行」','外层 INDEX 负责「按位置取值」','区域建议限定范围（如 $A$2:$A$100），别用整列避免卡顿'],
+ note:'多条件升级版：MATCH(1, (条件列1=值1)*(条件列2=值2), 0)，老版本输入后按 Ctrl+Shift+Enter。',
+ funcs:['index','match'], lesson:'l4'},
+{id:'cb-vm', cat:'查找组合', title:'VLOOKUP + MATCH：表头变列号', scene:'表有几十列，数「第几列」总数错；让 MATCH 自动找表头',
+ formula:'=VLOOKUP(查找值, 区域, MATCH("工资", 表头行, 0), 0)',
+ parts:[{f:'MATCH("工资", 表头行, 0)',mean:'在表头行里找「工资」在第几列，自动得出 VLOOKUP 要的列号'},{f:'VLOOKUP(查找值, 区域, 列号, 0)',mean:'按名字找到人，再返回动态列号对应的列'}],
+ steps:['表头行必须是区域的第一行','想返回哪列，就在 MATCH 里写哪个表头文字','中间插入新列也不怕：列号是算出来的','可再套 INDEX/MATCH 实现完全动态'],
+ note:'MATCH 里想引用单元格：MATCH(E1, $1:$1, 0)，E1 填「工资」两个字，切换字段不用改公式。',
+ funcs:['vlookup','match'], lesson:'l4'},
+{id:'cb-vlookup-approx', cat:'查找组合', title:'VLOOKUP 近似匹配：区间分档', scene:'提成比例、税率、等级这类「落在哪个区间就按哪个档」的计算',
+ formula:'=VLOOKUP(B2, $D$2:$E$6, 2, 1)',
+ parts:[{f:'$D$2:$E$6',mean:'一张两列的档位表：第一列写各档下限（如 0、5000、10000），第二列写对应比例'},{f:'1（第4参数）',mean:'近似匹配：在升序下限表中找到「最后一个小于等于查找值」的档位'}],
+ steps:['先建档位表：下限必须升序排列，如 0/5000/10000 分别对应 5%/8%/12%','VLOOKUP 第 4 参数写 1（近似匹配）','查找值 8000 → 命中 5000 档，返回 8%','改档位只改表不改公式，调制度很方便'],
+ note:'和第 4 参数写 0 不同，近似匹配要求下限列升序，否则结果错乱。',
+ funcs:['vlookup'], lesson:'l4'},
+{id:'cb-err', cat:'查找组合', title:'IFERROR + 查找：容错三件套', scene:'VLOOKUP/除法到处是 #N/A、#DIV/0!，报表难看又吓人',
+ formula:'=IFERROR(VLOOKUP(A2, B:D, 3, 0), "未找到")',
+ parts:[{f:'VLOOKUP(...)',mean:'可能出错的查找'},{f:'IFERROR(公式, "未找到")',mean:'任何错误都显示成「未找到」，不再露红叉'}],
+ steps:['把原公式整个放进 IFERROR 第一参数','第二参数写兜底内容：文本、0 或 ""','查找类更精细的做法：IFNA 只拦 #N/A','排查 bug 时先摘掉 IFERROR 看原始错误'],
+ note:'IFERROR 会吞掉公式本身的错误，调试时先拆开。查找专用 IFNA，除法专用 IFERROR。',
+ funcs:['iferror','ifna','vlookup'], lesson:'l8'},
+{id:'cb-search', cat:'逻辑组合', title:'IF + ISNUMBER + SEARCH：包含关键字判断', scene:'判断一段文本里「含不含」某个词，如备注里有没有「VIP」',
+ formula:'=IF(ISNUMBER(SEARCH("VIP", A2)), "是VIP", "普通")',
+ parts:[{f:'SEARCH("VIP", A2)',mean:'找「VIP」在 A2 里的位置，找到返回数字，找不到返回 #VALUE!'},{f:'ISNUMBER(...)',mean:'判断上面是不是数字——是数字说明找到了'},{f:'IF(...,"是VIP","普通")',mean:'找到显示「是VIP」，否则「普通」'}],
+ steps:['SEARCH 不区分大小写、支持通配符，比 FIND 适合模糊判断','想判断多个词用 AND/OR 组合','通配符：SEARCH("A*B", A2) 表示以 A 开头 B 结尾','改关键词把引号里的字换掉即可'],
+ note:'SEARCH 找不到返回 #VALUE! 而不是 0，所以必须套 ISNUMBER 再判断。',
+ funcs:['if','and','or'], lesson:'l3'},
+{id:'cb-and', cat:'逻辑组合', title:'IF + AND / OR：多条件判断', scene:'「既要又要」「满足任一」的复杂条件',
+ formula:'=IF(AND(A2>=60, B2="在职"), "达标", "不达标")',
+ parts:[{f:'A2>=60',mean:'条件一：成绩达标'},{f:'B2="在职"',mean:'条件二：状态在职'},{f:'AND(条件1, 条件2)',mean:'两个都满足才为真；OR 是任意一个满足即可'}],
+ steps:['先写条件再套 AND/OR，比直接堆 IF 好检查','AND 用逗号分隔多个条件','OR 满足任一即真','条件超过 3 个时建议拆成辅助列'],
+ note:'注意别写成 60<A2<90，Excel 不认识这种连写，要写 AND(A2>60, A2<90)。',
+ funcs:['if','and','or'], lesson:'l3'},
+{id:'cb-dup', cat:'逻辑组合', title:'COUNTIF + IF：重复项标记', scene:'一堆姓名/编号里快速找出重复的，清数据必备',
+ formula:'=IF(COUNTIF($A$2:$A$100, A2)>1, "重复", "正常")',
+ parts:[{f:'COUNTIF($A$2:$A$100, A2)',mean:'数 A2 在整个区域里出现几次'},{f:'>1',mean:'出现不止一次就是重复'},{f:'IF(...,"重复","正常")',mean:'输出标记'}],
+ steps:['区域必须 $ 绝对引用，否则向下拖公式区域会跟着跑','标完后用筛选选中「重复」行处理','只保留第一次出现的写法：=IF(COUNTIF($A$2:A2, A2)=1, "首次", "重复")','配合条件格式给重复行标红更直观'],
+ note:'「只保留首次出现」的公式区域起点不锁死（$A$2:A2），是常用的进阶变形。',
+ funcs:['countif','if'], lesson:'l5'},
+{id:'cb-sp-multi', cat:'统计组合', title:'SUMPRODUCT：多条件求和/计数', scene:'不建辅助列，一个公式按多个条件统计（老版本通用）',
+ formula:'=SUMPRODUCT((A2:A100="销售部")*(B2:B100="3月")*C2:C100)',
+ parts:[{f:'A2:A100="销售部"',mean:'筛选条件1：返回一串 TRUE/FALSE（TRUE=1）'},{f:'B2:B100="3月"',mean:'筛选条件2'},{f:'*C2:C100',mean:'条件都满足的行（1×1=1）乘上金额，只留下目标行的金额'},{f:'SUMPRODUCT(...)',mean:'把结果加起来，就是多条件求和'}],
+ steps:['条件用括号包起来，TRUE 会被当成 1 参与乘法','计数版：去掉 *金额，只留 (条件1)*(条件2)，相加即个数','求和列和条件列必须等长','数据量大时 SUMIFS 更快，优先考虑'],
+ note:'不需要 Ctrl+Shift+Enter，SUMPRODUCT 本身就是数组思维函数，老版本也能用。',
+ funcs:['sumproduct','sumifs'], lesson:'l5'},
+{id:'cb-uniq', cat:'统计组合', title:'SUMPRODUCT：去重计数', scene:'「一共有多少种」——比如多少种 SKU、多少位客户',
+ formula:'=SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))',
+ parts:[{f:'COUNTIF(A2:A100, A2:A100)',mean:'每个单元格在区域里的出现次数（张三出现 3 次就返回 3）'},{f:'1/次数',mean:'每个值变成 1/次数：出现 3 次的每个位置贡献 1/3'},{f:'SUMPRODUCT(...)',mean:'全部加起来：3 个 1/3 恰好等于 1，即「1 个不重复值」'}],
+ steps:['区域不要包含空单元格，否则会除零报错','限定时范围（A2:A100），别用整列','新版本直接 =COUNTA(UNIQUE(A2:A100))','想列出清单用 =UNIQUE(A2:A100)'],
+ note:'这个组合是「老版本去重」的经典答案，理解 1/次数 的数学原理是进阶分水岭。',
+ funcs:['sumproduct','countif','unique'], lesson:'l5'},
+{id:'cb-topn', cat:'统计组合', title:'LARGE + INDEX + MATCH：前 N 名榜单带名单', scene:'不只想知道分数，还要把前 5 名的人名一起列出来',
+ formula:'=INDEX($A$2:$A$100, MATCH(LARGE($B$2:$B$100, 1), $B$2:$B$100, 0))',
+ parts:[{f:'LARGE($B$2:$B$100, 1)',mean:'第 1 大的成绩；改成 ROW(A1) 下拉就自动变第 2、第 3…'},{f:'MATCH(成绩, $B$2:$B$100, 0)',mean:'找到这个成绩在第几行'},{f:'INDEX($A$2:$A$100, 行号)',mean:'取出对应行的姓名'}],
+ steps:['把第 2 个参数换成 ROW(A1)，下拉生成完整榜单','并列成绩会重复显示同一人，可用 COUNTIF 偏移技巧解决','配合 SMALL 出倒数 N 名','全部区域加 $ 锁定'],
+ note:'榜单公式的常见坑是并列名次：先处理数据唯一性（如成绩列加 0.01 微差）再排名。',
+ funcs:['large','small','index','match'], lesson:'l5'},
+{id:'cb-id', cat:'文本日期', title:'TEXT + MID + DATEDIF：身份证三连', scene:'身份证号一条龙：出生日期、年龄、性别、校验一次搞定',
+ formula:'=DATEDIF(TEXT(MID(A2,7,8),"0000-00-00"), TODAY(), "y")',
+ parts:[{f:'MID(A2,7,8)',mean:'截出第 7-14 位：出生日期（如 19900101）'},{f:'TEXT(...,"0000-00-00")',mean:'格式化成 1990-01-01 的真日期'},{f:'DATEDIF(日期, TODAY(), "y")',mean:'从出生到今天多少整年，即年龄'}],
+ steps:['身份证列先设为文本格式，防科学计数法','年龄 = 上面这条；性别 = IF(MOD(MID(A2,17,1),2)=1,"男","女")','生日提醒：=IF(TEXT(MID(A2,7,4),"0000")=TEXT(TODAY(),"yyyy"), "今年过生日", "")','把 MID 部分替换成任意日期字段即可复用'],
+ note:'MID 截出的 8 位是文本，必须过一层 TEXT 才能参与日期计算。',
+ funcs:['mid','text','datedif','today','mod'], lesson:'l6'},
+{id:'cb-indirect', cat:'动态引用', title:'SUMIF + INDIRECT：动态跨表汇总', scene:'12 张月度表要汇总，公式不想写 12 遍；切换表名自动变数据源',
+ formula:'=SUMIF(INDIRECT($A$1&"!B:B"), E2, INDIRECT($A$1&"!C:C"))',
+ parts:[{f:'$A$1&"!B:B"',mean:'A1 里放表名（如「1月」），拼出「1月!B:B」这种跨表引用文本'},{f:'INDIRECT(...)',mean:'把文本变成真正的区域引用'},{f:'SUMIF(区域, 条件, 求和区域)',mean:'在动态指定的表里按条件求和'}],
+ steps:['A1 放工作表名，配合数据验证下拉切换','改 A1 里的表名，公式自动汇总另一张表','表名带空格或数字开头要加引号：INDIRECT("\'"&$A$1&"\'!B:B")','横向拖 12 列时把表名写进第一列即可'],
+ note:'INDIRECT 是易失函数，几千行数据会拖慢速度；能用直接引用就别用它。',
+ funcs:['sumif','indirect'], lesson:'l4'},
+{id:'cb-offset', cat:'动态引用', title:'OFFSET + COUNTA：动态数据区域', scene:'每天加数据，图表/下拉列表/汇总区域想自动跟着扩展',
+ formula:'=OFFSET($A$2, 0, 0, COUNTA($A$2:$A$100), 1)',
+ parts:[{f:'COUNTA($A$2:$A$100)',mean:'数出当前有多少行数据，作为区域高度'},{f:'OFFSET($A$2, 0, 0, 高度, 1)',mean:'从 A2 开始，取「高度」行 1 列，数据增加自动长高'}],
+ steps:['最常用于：数据验证的引用来源、图表的动态数据源、动态求和 =SUM(区域)','SUM 版本：=SUM(OFFSET($A$2,0,0,COUNTA($A$2:$A$100),1))','区域留出余量（如 $A$2:$A$100）供数据增长','改名管理器后更优雅：定义「动态区域」=OFFSET(...)'],
+ note:'OFFSET 易失 + 慢，数据量大时用 INDEX 替代：INDEX($A:$A,1):INDEX($A:$A,COUNTA($A:$A))。',
+ funcs:['offset','counta','sum'], lesson:'l2'},
+{id:'cb-row', cat:'动态引用', title:'IF + MOD + ROW：隔行/奇偶行处理', scene:'隔行求和、给奇数行变色、按行号做周期操作',
+ formula:'=SUMPRODUCT((MOD(ROW($A$2:$A$100), 2)=1)*$A$2:$A$100)',
+ parts:[{f:'ROW($A$2:$A$100)',mean:'返回行号数组（2,3,4…）'},{f:'MOD(行号, 2)=1',mean:'奇数行返回 TRUE，偶数行 FALSE'},{f:'SUMPRODUCT((条件)*区域)',mean:'只把奇数行的值加起来'}],
+ steps:['偶数行改成 =0 即可','单列用 SUMPRODUCT，多列用数组公式','给奇数行自动变色：条件格式公式 =MOD(ROW(),2)=1','按周期处理（每 3 行）把 2 改成 3'],
+ note:'行号会随插入删除行变化，结果也自动变，这是它的优点也是注意点。',
+ funcs:['mod','row','sumproduct'], lesson:'l1'}
+];
+/* ================= 进阶技巧 ================= */
+const TIPS = [
+{title:'数组公式：老版本的 Ctrl+Shift+Enter', desc:'老版本里，让公式对「一整个区域」逐个计算再汇总，输入完按 Ctrl+Shift+Enter 确认，公式两边会出现花括号 {}。新版本（365/2021/WPS 新版）大多数情况自动处理，无需按。', ex:'{=MAX(IF(A2:A100="A仓", B2:B100))}  →  A仓的最大值', note:'看到 {} 别手动敲，那是数组公式的标志；编辑后要重新按三键确认。'},
+{title:'通配符 * ? ~ 的妙用', desc:'* 代表任意一串字符，? 代表单个字符，~ 是转义符（想找真的 * 就写 ~*）。COUNTIF/SUMIF/VLOOKUP/SEARCH 都支持，是模糊匹配的万能钥匙。', ex:'=COUNTIF(A:A, "张*") 姓张的；=COUNTIF(A:A, "???") 三个字的；=SUMIF(B:B, "*退货*", C:C) 备注含退货的金额', note:'FIND 不支持通配符，要用 SEARCH；通配符只对文本生效。'},
+{title:'F4 一键切换引用方式', desc:'编辑公式时选中单元格引用，按 F4 循环切换：A1 → $A$1（全锁）→ A$1（锁行）→ $A1（锁列）。拖公式前先想清楚哪些要锁。', ex:'=B2*$E$1 里 E1 锁死；=VLOOKUP(A2, $B$2:$D$100, 3, 0) 区域全锁', note:'锁行不锁列（B$1）常用于横向拖公式引用固定行，是很多人不会的进阶点。'},
+{title:'F9 公式求值调试', desc:'选中公式里的某一段（比如整个 VLOOKUP 部分），按 F9 立刻看到它算出的结果，逐段检查哪里出了问题。看完按 Esc 退出，千万别按回车。', ex:'选中 MATCH(A2, B:B, 0) 按 F9 → 显示 7（表示在第 7 行），说明查找没问题', note:'按回车会把这段替换成死值，公式就没了；恢复用 Ctrl+Z。'},
+{title:'条件格式里用公式：整行标色', desc:'条件格式的「使用公式确定要设置格式的单元格」可以写任意公式，结果 TRUE 就应用格式。选中整片区域，公式从「第一个活动单元格」的视角写，行号用相对引用。', ex:'区域 A2:G100，公式 =$C2="已过期"  →  整行标红；=MOD(ROW(),2)=0  →  隔行变色', note:'条件格式公式一定要用 $ 锁列（$C2），否则每个单元格都从自己视角判断，效果全错。'},
+{title:'数据验证：下拉列表防录错', desc:'数据 → 数据验证 → 序列，填选项或引用区域，单元格只能从下拉里选，从源头杜绝脏数据。', ex:'序列来源：=OFFSET($A$2,0,0,COUNTA($A:$A)-1)（动态下拉）；或直接写 男,女', note:'WPS 在「有效性」里；下拉选项用英文逗号分隔。'},
+{title:'名称管理器：给区域起名字', desc:'公式 → 定义名称，把 A2:A100 起名叫「单价表」，公式就写成 =VLOOKUP(A2, 单价表, 2, 0)，可读性直接起飞，还能做动态区域。', ex:'定义名称「动态单价」=OFFSET($A$2,0,0,COUNTA($A:$A)-1,1)，公式引用自动扩展', note:'名称默认对整个工作簿生效，重名会报错；用名称后公式错误提示也更友好。'},
+{title:'文本数字转真数字：-- / *1 / VALUE', desc:'系统导出的数字常是文本格式，求和为 0、匹配失败。在公式里乘 1、加 --、或用 VALUE() 都能强制转成数字。', ex:'=--"123" → 123；=SUM(--A2:A10) 数组求和文本数字；=VALUE(A2)', note:'-- 就是「负负得正」的技巧，把文本数字变成数值；转换后记得核对结果。'},
+{title:'分列 vs 公式：什么时候不用写公式', desc:'数据 → 分列（WPS：数据→分列）可以按分隔符/固定宽度把一列拆成多列，一步到位且是纯数据，比 LEFT/MID 公式更干净。', ex:'姓名-手机号 整列选中 → 分列 → 分隔符选 - → 完成', note:'分列是「一次性拆好」，之后原列变化不会联动；要联动就用公式。'},
+{title:'工作表名的引号规则', desc:'跨表引用时，表名以数字开头或含空格，必须加单引号：\'1月\'!A1、\'出货 明细\'!B:B。不知道什么时候加，统一加上就不会错。', ex:'=SUMIF(\'1月\'!B:B, E2, \'1月\'!C:C)', note:'输入公式时点选其他工作表的格子，Excel 会自动加引号，别手打省事反而错。'}
+];
+
 /* ================= 工具函数 ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const fmlCode = t => `<code class="fml">${esc(t)}</code>`;
+
 function copyText(txt, btn){
   const done = ()=>{ const o=btn.textContent; btn.textContent="✓ 已复制"; setTimeout(()=>btn.textContent=o,1500); };
   if(navigator.clipboard && window.isSecureContext){
@@ -1215,6 +1333,7 @@ function goTab(name){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==="tab-"+name));
   if(name==="lib") renderLib();
   if(name==="tutor") renderLessons();
+  if(name==="adv") renderAdv();
   window.scrollTo({top:0});
 }
 $("#nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) goTab(b.dataset.tab); });
@@ -1339,6 +1458,67 @@ function renderFnDetail(id){
   </div>`;
 }
 $("#fn-in").addEventListener("input",e=>{fnQ=e.target.value.trim();renderFnGrid();});
+
+/* ================= 高级技巧 ================= */
+let cbCat="全部", cbSel=null;
+function renderAdv(){
+  const cats=["全部",...new Set(COMBOS.map(c=>c.cat))];
+  $("#cb-cats").innerHTML=cats.map(c=>`<button class="chip ${c===cbCat?"on":""}" data-cat="${esc(c)}">${c}</button>`).join("");
+  $("#cb-cats").querySelectorAll("[data-cat]").forEach(c=>c.onclick=()=>{cbCat=c.dataset.cat;renderAdv();});
+  $("#cb-count").textContent=COMBOS.length;
+  const list=cbCat==="全部"?COMBOS:COMBOS.filter(c=>c.cat===cbCat);
+  $("#cb-list").innerHTML=list.map(cbItem).join("");
+  if(cbSel && list.some(c=>c.id===cbSel)){
+    renderComboDetail(cbSel);
+  }else if(list.length){
+    selectCombo(list[0].id);
+  }else{
+    $("#cb-detail").innerHTML=`<div class="card empty">该分类暂无组合</div>`;
+  }
+  renderTips();
+}
+function cbItem(c){
+  return `<div class="fn-item ${cbSel===c.id?"sel":""}" id="cc-${c.id}" onclick="selectCombo('${c.id}')">
+    <span class="tag g">${esc(c.cat)}</span>
+    <span class="fn-name" style="font-family:inherit;font-size:13.5px;min-width:130px">${esc(c.title.split("：")[0])}</span>
+    <span class="fn-desc">${esc(c.scene)}</span>
+  </div>`;
+}
+function selectCombo(id){
+  cbSel=id;
+  document.querySelectorAll("#cb-list .fn-item").forEach(r=>r.classList.toggle("sel", r.id==="cc-"+id));
+  renderComboDetail(id);
+  if(window.innerWidth<821){
+    const det=$("#cb-detail");
+    if(det) det.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+}
+function renderComboDetail(id){
+  const c=COMBOS.find(x=>x.id===id);
+  const box=$("#cb-detail");
+  if(!c){ box.innerHTML=""; return; }
+  const partsHtml=c.parts.map((p,i)=>`<div style="margin:6px 0"><span class="ai" style="display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;background:var(--blue-l);color:var(--blue);border-radius:50%;font-size:11px;font-weight:700;margin-right:6px">${i+1}</span><b>${esc(p.f)}</b><br><span style="color:var(--ink2);font-size:13px;padding-left:26px">${esc(p.mean)}</span></div>`).join("");
+  box.innerHTML=`<div class="card">
+    <div class="fhead"><span class="tag g">${esc(c.cat)}</span><h3 style="font-size:17px;color:var(--ink)">${esc(c.title)}</h3></div>
+    <p class="hint" style="margin-bottom:12px">🎯 适用：${esc(c.scene)}</p>
+    <div>组合公式：${fmlCode(c.formula)} <button class="btn sm copy" data-copy="${esc(c.formula)}">复制</button></div>
+    <div class="dsec" style="margin-top:14px"><span class="dlabel">逐步拆解（每一部分在干嘛）</span>${partsHtml}</div>
+    <div class="dsec"><span class="dlabel">使用步骤</span><ol class="steps" style="margin-top:4px">${c.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>
+    <div class="warn" style="margin:0 0 12px">⚠️ 注意：${esc(c.note)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${c.funcs.map(f=>{const fn=FUNCTIONS.find(x=>x.id===f);return fn?`<button class="btn sm" data-go="lib" data-fn="${fn.id}">看函数「${fn.name}」</button>`:"";}).join("")}
+      ${c.lesson?`<button class="btn sm" data-go="tutor" data-ls="${c.lesson}">去学对应课程</button>`:""}
+    </div>
+  </div>`;
+}
+function renderTips(){
+  $("#cb-tips").innerHTML=TIPS.map(t=>`<div class="fcard" style="cursor:default">
+    <div class="fn" style="font-size:14.5px;font-family:inherit;color:var(--ink)">${esc(t.title)}</div>
+    <p style="min-height:0;font-size:12.5px;color:var(--ink2)">${esc(t.desc)}</p>
+    <div style="font-size:12.5px">${fmlCode(t.ex)}</div>
+    ${t.note?`<div class="notice" style="margin-top:8px;font-size:12px">${esc(t.note)}</div>`:""}
+  </div>`).join("");
+}
 
 /* ================= 分步教学 ================= */
 let curLesson=0, doneLessons=new Set();
