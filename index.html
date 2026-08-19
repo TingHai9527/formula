@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Excel / WPS 公式小助手</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 :root{
   --green:#107c41; --green-d:#0a5c31; --green-l:#e8f3ec;
@@ -160,6 +159,18 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
 .quiz-exp.ok{background:var(--green-l);color:var(--green-d)}
 .quiz-exp.bad{background:var(--orange-l);color:#7c4a03}
 
+/* ===== Excel 解析 ===== */
+.xl-drop{border:2px dashed var(--line);border-radius:12px;padding:34px 20px;text-align:center;color:var(--ink2);font-size:15px;cursor:pointer;transition:all .2s;background:#fafbfa;margin-top:12px}
+.xl-drop:hover,.xl-drop.drag{border-color:var(--green);background:var(--green-l);color:var(--green-d)}
+.xls-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.xls-summary .n{font-size:14px;font-weight:700;color:var(--green-d);background:var(--green-l);padding:5px 16px;border-radius:20px}
+.xls-item{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 16px;margin-bottom:10px;box-shadow:var(--shadow)}
+.xls-item .loc{font-family:Consolas,monospace;font-size:13px;font-weight:700;color:var(--blue);background:var(--blue-l);border-radius:5px;padding:1px 8px;margin-right:8px}
+.xls-item .val{font-size:12.5px;color:var(--ink3);margin-top:4px}
+.xls-explain{margin-top:10px}
+.xls-explain .pa-item{margin-top:8px}
+.xls-load{text-align:center;padding:30px;color:var(--ink2);font-size:14px}
+
 /* ===== 教学 ===== */
 .lesson-wrap{display:flex;gap:16px;align-items:flex-start}
 .lnav{width:250px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:74px}
@@ -231,6 +242,7 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       <button data-tab="debug">🚨 报错排查</button>
       <button data-tab="fav">⭐ 我的收藏</button>
       <button data-tab="parse">🔍 公式解释器</button>
+      <button data-tab="xlsx">📄 Excel解析</button>
     </nav>
   </div>
 </header>
@@ -346,6 +358,18 @@ footer{max-width:1100px;margin:0 auto;padding:20px;border-top:1px solid var(--li
       <div style="margin-top:10px"><button class="btn pri" id="pa-btn">🔍 解析公式</button></div>
     </div>
     <div id="pa-out"></div>
+  </section>
+
+  <!-- ============ Excel 解析 ============ -->
+  <section class="tab" id="tab-xlsx">
+    <div class="card">
+      <h3>📄 解析 Excel 文件</h3>
+      <p class="hint">导入 .xlsx 表格，自动扫描全部公式并逐个讲解，同时标记每个公式所在的工作表和单元格位置。全部在本机解析，文件不会上传。</p>
+      <div id="xl-drop" class="xl-drop">📥 点击选择，或把 .xlsx / .xlsm 文件拖到这里</div>
+      <input type="file" id="xl-file" accept=".xlsx,.xlsm" style="display:none">
+      <div class="notice" style="margin-top:10px" id="xl-note">仅支持 .xlsx / .xlsm（新版格式）；老版 .xls 请先在 Excel/WPS 里「另存为」xlsx 再导入。</div>
+    </div>
+    <div id="xl-result"></div>
   </section>
 </main>
 
@@ -2008,19 +2032,14 @@ function fnExplain(name){
   const f=FUNCTIONS.find(x=>x.name.toUpperCase()===name);
   return f?`${f.name}（${esc(f.desc)}）`:`${esc(name)}（内置函数）`;
 }
-function parseIt(){
-  const raw=$("#pa-in").value.trim();
-  const out=$("#pa-out");
-  if(!raw){ out.innerHTML=`<div class="card empty">请先粘贴一个公式（以 = 开头）</div>`; return; }
+/* 生成公式讲解 HTML（不含外层容器，供解释器与 Excel 解析复用） */
+function explainPartsHTML(raw){
   const s=raw.replace(/^=/,"").trim();
   const flat=[];
   flattenExpr(parseExpr(s),0,flat);
   const calls=flat.filter(x=>x.level>=0);
-  if(!calls.length){
-    out.innerHTML=`<div class="card empty">没识别出函数。试试包含函数的公式，比如 <b>VLOOKUP</b>、<b>IF</b>、<b>SUMIFS</b>。</div>`;
-    return;
-  }
-  let html=`<div class="card"><h3>逐层拆解（从外到内）</h3>`+flat.map(it=>{
+  if(!calls.length) return `<div class="empty">没识别出函数。试试包含函数的公式，比如 <b>VLOOKUP</b>、<b>IF</b>、<b>SUMIFS</b>。</div>`;
+  let html=`<h3>逐层拆解（从外到内）</h3>`+flat.map(it=>{
     if(it.level<0) return `<div class="pa-item" style="background:var(--code-bg)">
       <div class="ph"><span class="tag gray">运算/值</span> <span class="f">${esc(it.expr)}</span></div>
       <div class="mean">普通值或运算表达式</div></div>`;
@@ -2029,7 +2048,7 @@ function parseIt(){
     return `<div class="pa-item" style="${it.level>0?'border-left:3px solid var(--blue);':''}">
       <div class="ph"><span class="tag ${it.level===0?"g":"b"}">${esc(tag)}</span> <span class="f">${esc(it.name)}(${esc(it.argSum)})</span></div>
       <div class="mean">意思是：${it.desc}</div>${argsHtml}</div>`;
-  }).join("")+`</div>`;
+  }).join("");
   /* 大白话翻译 */
   let tr=null;
   for(const [re0,words] of TRANS){ if(re0.test(s)){ tr=words; break; } }
@@ -2040,9 +2059,232 @@ function parseIt(){
   /* 错误提示 */
   const errs=ERRORS.filter(e=>raw.includes(e[0]));
   if(errs.length) html+=errs.map(e=>`<div class="errbox">❗ 错误 <b>${e[0]}</b>：${e[1]}</div>`).join("");
-  out.innerHTML=html;
+  return html;
+}
+function parseIt(){
+  const raw=$("#pa-in").value.trim();
+  const out=$("#pa-out");
+  if(!raw){ out.innerHTML=`<div class="card empty">请先粘贴一个公式（以 = 开头）</div>`; return; }
+  out.innerHTML=`<div class="card">${explainPartsHTML(raw)}</div>`;
 }
 $("#pa-btn").onclick=parseIt;
+
+/* ================= Excel 解析 ================= */
+function utf8Decode(u8){
+  if(typeof TextDecoder!=="undefined"){ try{ return new TextDecoder().decode(u8); }catch(e){} }
+  let out="",i=0;
+  while(i<u8.length){
+    const b=u8[i++];
+    if(b<0x80) out+=String.fromCharCode(b);
+    else if(b<0xE0) out+=String.fromCharCode(((b&0x1F)<<6)|(u8[i++]&0x3F));
+    else if(b<0xF0) out+=String.fromCharCode(((b&0x0F)<<12)|((u8[i++]&0x3F)<<6)|(u8[i++]&0x3F));
+    else{ const cp=((b&0x07)<<18)|((u8[i++]&0x3F)<<12)|((u8[i++]&0x3F)<<6)|(u8[i++]&0x3F); out+=String.fromCodePoint(cp); }
+  }
+  return out;
+}
+function decodeXmlEntities(s){
+  return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,"&");
+}
+/* 读取 ZIP 中央目录，返回 { 文件名: {compMethod,compSize,uncompSize,localOff} } */
+function excelReadZip(buf){
+  const u8=new Uint8Array(buf); const dv=new DataView(buf);
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){
+    if(u8[i]===0x50&&u8[i+1]===0x4B&&u8[i+2]===0x05&&u8[i+3]===0x06){ eocd=i; break; }
+  }
+  if(eocd<0) throw new Error("不是有效的 xlsx 文件（找不到 ZIP 目录）");
+  const cdCount=dv.getUint16(eocd+10,true);
+  const cdOff=dv.getUint32(eocd+16,true);
+  const entries={}; let p=cdOff;
+  for(let n=0;n<cdCount;n++){
+    if(p+46>u8.length||u8[p]!==0x50||u8[p+1]!==0x4B||u8[p+2]!==0x01||u8[p+3]!==0x02) break;
+    const compMethod=dv.getUint16(p+10,true);
+    const compSize=dv.getUint32(p+20,true);
+    const nameLen=dv.getUint16(p+28,true);
+    const extraLen=dv.getUint16(p+30,true);
+    const commentLen=dv.getUint16(p+32,true);
+    const localOff=dv.getUint32(p+42,true);
+    const name=utf8Decode(u8.slice(p+46,p+46+nameLen));
+    if(name) entries[name]={compMethod,compSize,localOff};
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream==="undefined") throw new Error("当前浏览器不支持解析压缩的 xlsx，请使用新版 Chrome/Edge（103+）或 Firefox（113+）");
+  const ds=new DecompressionStream("deflate-raw");
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function excelInflate(buf,entry){
+  const u8=new Uint8Array(buf); const dv=new DataView(buf);
+  const lh=entry.localOff;
+  if(lh+30>u8.length||u8[lh]!==0x50||u8[lh+1]!==0x4B||u8[lh+2]!==0x03||u8[lh+3]!==0x04) throw new Error("ZIP 局部头缺失");
+  const nameLen=dv.getUint16(lh+26,true);
+  const extraLen=dv.getUint16(lh+28,true);
+  const data=u8.slice(lh+30+nameLen+extraLen, lh+30+nameLen+extraLen+entry.compSize);
+  if(entry.compMethod===0) return utf8Decode(data);
+  return utf8Decode(await inflateRaw(data));
+}
+function parseWorkbookSheets(xml){
+  const sheets=[]; const re=/<sheet\s+([^>]*?)\/?>/g; let m;
+  while((m=re.exec(xml))){
+    const a=m[1];
+    const name=(a.match(/name="([^"]*)"/)||[])[1]||"";
+    const rid=(a.match(/r:id="([^"]*)"/)||[])[1]||"";
+    if(name) sheets.push({name,rid});
+  }
+  return sheets;
+}
+function parseRels(xml){
+  const map={}; const re=/<Relationship\s+([^>]*?)\/?>/g; let m;
+  while((m=re.exec(xml))){
+    const a=m[1];
+    const id=(a.match(/Id="([^"]*)"/)||[])[1];
+    const target=(a.match(/Target="([^"]*)"/)||[])[1];
+    if(id&&target) map[id]=target;
+  }
+  return map;
+}
+function parseSharedStrings(xml){
+  const out=[]; const re=/<si>([\s\S]*?)<\/si>/g; let m;
+  while((m=re.exec(xml))){
+    let t=""; const tre=/<t[^>]*>([\s\S]*?)<\/t>/g; let tm;
+    while((tm=tre.exec(m[1]))) t+=decodeXmlEntities(tm[1]);
+    out.push(t);
+  }
+  return out;
+}
+function extractSheetFormulas(sheetXml, shared, sheetName){
+  const list=[]; const re=/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g; let m;
+  while((m=re.exec(sheetXml))){
+    const attrs=m[1]||m[3]||""; const body=m[2]||"";
+    const r=(attrs.match(/r="([^"]+)"/)||[])[1];
+    const t=(attrs.match(/t="([^"]+)"/)||[])[1]||"n";
+    if(!r) continue;
+    const fm=body.match(/<f[^>]*>([\s\S]*?)<\/f>/);
+    if(!fm) continue;
+    let formula=decodeXmlEntities(fm[1]).trim();
+    if(!formula) continue;
+    let value="";
+    const vm=body.match(/<v>([\s\S]*?)<\/v>/);
+    if(vm){
+      const raw=decodeXmlEntities(vm[1]);
+      if(t==="s"){ const i=parseInt(raw,10); value=shared[i]!==undefined?shared[i]:raw; }
+      else if(t==="b") value=raw==="1"?"TRUE":"FALSE";
+      else value=raw;
+    }else if(t==="inlineStr"){
+      const im=body.match(/<is>([\s\S]*?)<\/is>/);
+      if(im){ let s=""; const tre=/<t[^>]*>([\s\S]*?)<\/t>/g; let tm; while((tm=tre.exec(im[1]))) s+=decodeXmlEntities(tm[1]); value=s; }
+    }
+    list.push({sheet:sheetName, cell:r, formula, value});
+  }
+  return list;
+}
+function cellKey(cell){
+  const m=cell.match(/^([A-Z]+)(\d+)$/);
+  if(!m) return 0;
+  let c=0; for(let i=0;i<m[1].length;i++) c=c*26+(m[1].charCodeAt(i)-64);
+  return c*1000000+parseInt(m[2],10);
+}
+async function parseExcelFile(file){
+  const buf=await file.arrayBuffer();
+  const entries=await excelReadZip(buf);
+  const get=async n=>{ const e=entries[n]; if(!e) return null; try{ return await excelInflate(buf,e); }catch(err){ return null; } };
+  const wbXml=await get("xl/workbook.xml");
+  if(!wbXml) throw new Error("不是有效的 xlsx 文件（未找到 xl/workbook.xml）");
+  const relsXml=await get("xl/_rels/workbook.xml.rels")||"";
+  const shared=parseSharedStrings(await get("xl/sharedStrings.xml")||"");
+  const sheets=parseWorkbookSheets(wbXml);
+  const rels=parseRels(relsXml);
+  const all=[];
+  const sheetIndex={}; sheets.forEach((s,i)=>{ sheetIndex[s.name]=i; });
+  for(const s of sheets){
+    let target=(rels[s.rid]||"").replace(/^\//,"");
+    if(!target) continue;
+    if(!target.startsWith("xl/")) target="xl/"+target;
+    const xml=await get(target);
+    if(!xml) continue;
+    all.push(...extractSheetFormulas(xml, shared, s.name));
+  }
+  all.sort((a,b)=>((sheetIndex[a.sheet]??99)-((sheetIndex[b.sheet])??99))||(cellKey(a.cell)-cellKey(b.cell)));
+  return {sheets:sheets.map(s=>s.name), count:all.length, formulas:all};
+}
+/* ================= Excel 解析展示 ================= */
+let xlData=null, xlSheet="全部", xlQ="", xlShown=200;
+function renderExcelResult(data){
+  xlData=data; xlSheet="全部"; xlQ=""; xlShown=200;
+  $("#xl-result").innerHTML=`
+    <div class="card">
+      <div class="xls-summary">
+        <span class="n">📊 共解析 ${data.sheets.length} 个工作表</span>
+        <span class="n">🧮 发现 ${data.count} 个公式</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
+          <button class="btn" id="xl-again">🔄 换一个文件</button>
+        </div>
+      </div>
+      <div class="search-row">
+        <input id="xl-q" type="text" placeholder="搜索公式内容或单元格，如：VLOOKUP / B2 / 求和">
+      </div>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap" id="xl-sheets"></div>
+    </div>
+    <div id="xl-list"></div>`;
+  $("#xl-again").onclick=()=>{ $("#xl-result").innerHTML=""; $("#xl-file").click(); };
+  $("#xl-q").addEventListener("input",e=>{ xlQ=e.target.value.trim().toLowerCase(); xlShown=200; renderXlList(); });
+  const chips=["全部",...data.sheets];
+  $("#xl-sheets").innerHTML=chips.map(c=>`<button class="chip ${c===xlSheet?"on":""}" data-xs="${esc(c)}">${esc(c)}</button>`).join("");
+  $("#xl-sheets").querySelectorAll("[data-xs]").forEach(c=>c.onclick=()=>{ xlSheet=c.dataset.xs; xlShown=200; renderXlList(); });
+  renderXlList();
+}
+function renderXlList(){
+  const list=(xlData.formulas||[]).filter(f=>(xlSheet==="全部"||f.sheet===xlSheet)&&(!xlQ||(f.formula+f.cell+f.sheet).toLowerCase().includes(xlQ)));
+  const box=$("#xl-list");
+  if(!list.length){ box.innerHTML=`<div class="card empty">没有匹配的公式</div>`; return; }
+  const shown=list.slice(0,xlShown);
+  box.innerHTML=shown.map(f=>`<div class="xls-item" id="xl-${esc(f.sheet)}-${esc(f.cell)}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="loc">${esc(f.sheet)}!${esc(f.cell)}</span>
+      <span class="fml" style="font-size:13.5px">${fmlCode(f.formula)}</span>
+      <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm copy" data-copy="${attr(f.formula)}">复制公式</button>
+        <button class="btn sm" data-copy="${attr(f.sheet+"!"+f.cell)}">复制定位</button>
+        <button class="btn sm" data-xe="${esc(f.sheet)}|${esc(f.cell)}">💬 解析</button>
+      </div>
+    </div>
+    ${f.value!==undefined&&f.value!==""?`<div class="val">计算结果：${esc(f.value)}</div>`:""}
+    <div class="xls-explain" id="xle-${esc(f.sheet)}-${esc(f.cell)}"></div>
+  </div>`).join("");
+  if(list.length>xlShown) box.insertAdjacentHTML("beforeend",`<div style="text-align:center;margin:14px 0"><button class="btn pri" id="xl-more">显示更多（还有 ${list.length-xlShown} 个）</button></div>`);
+  const more=box.querySelector("#xl-more");
+  if(more) more.onclick=()=>{ xlShown+=300; renderXlList(); };
+  box.querySelectorAll("[data-xe]").forEach(b=>b.onclick=()=>{
+    const [sh,cl]=b.dataset.xe.split("|");
+    const f=xlData.formulas.find(x=>x.sheet===sh&&x.cell===cl);
+    if(!f) return;
+    const target=box.querySelector("#xle-"+sh+"-"+cl);
+    if(!target) return;
+    if(target.dataset.open==="1"){ target.innerHTML=""; target.dataset.open=""; b.textContent="💬 解析"; return; }
+    target.innerHTML=`<div class="card xls-explain">${explainPartsHTML(f.formula)}</div>`;
+    target.dataset.open="1"; b.textContent="收起";
+  });
+}
+function loadExcelFile(file){
+  if(!file) return Promise.resolve();
+  if(!/\.(xlsx|xlsm)$/i.test(file.name)){ $("#xl-result").innerHTML=`<div class="card warn">不支持 ${esc(file.name)} 的格式：仅支持 .xlsx / .xlsm，老版 .xls 请先另存为 xlsx。</div>`; return Promise.resolve(); }
+  $("#xl-result").innerHTML=`<div class="card xls-load">⏳ 正在解析 ${esc(file.name)} …</div>`;
+  return parseExcelFile(file).then(data=>{
+    if(!data.formulas.length){ $("#xl-result").innerHTML=`<div class="card empty">这个文件里没有找到公式（${esc(file.name)}）</div>`; return; }
+    renderExcelResult(data);
+  }).catch(err=>{
+    $("#xl-result").innerHTML=`<div class="card warn">解析失败：${esc(err.message||err)}</div>`;
+  });
+}
+$("#xl-drop").onclick=()=>$("#xl-file").click();
+$("#xl-file").addEventListener("change",e=>loadExcelFile(e.target.files[0]));
+const xlDrop=$("#xl-drop");
+xlDrop.addEventListener("dragover",e=>{ e.preventDefault(); xlDrop.classList.add("drag"); });
+xlDrop.addEventListener("dragleave",()=>xlDrop.classList.remove("drag"));
+xlDrop.addEventListener("drop",e=>{ e.preventDefault(); xlDrop.classList.remove("drag"); const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) loadExcelFile(f); });
 
 /* ================= 事件委托 ================= */
 document.addEventListener("click",e=>{
