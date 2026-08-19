@@ -170,6 +170,9 @@ main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
 .xls-explain{margin-top:10px}
 .xls-explain .pa-item{margin-top:8px}
 .xls-load{text-align:center;padding:30px;color:var(--ink2);font-size:14px}
+.xl-locs{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.xl-locs .chip{font-family:Consolas,monospace;font-size:12px;padding:3px 10px;color:var(--blue);background:var(--blue-l);border-color:transparent}
+.xl-locs .chip:hover{border-color:var(--blue)}
 
 /* ===== 教学 ===== */
 .lesson-wrap{display:flex;gap:16px;align-items:flex-start}
@@ -2156,16 +2159,28 @@ function parseSharedStrings(xml){
   return out;
 }
 function extractSheetFormulas(sheetXml, shared, sheetName){
-  const list=[]; const re=/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g; let m;
+  const list=[]; const seen=new Set();
+  const sharedMap={}; const sharedRefs=[];
+  const add=(cell,formula,value)=>list.push({sheet:sheetName, cell, formula, value});
+  const re=/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g; let m;
   while((m=re.exec(sheetXml))){
     const attrs=m[1]||m[3]||""; const body=m[2]||"";
     const r=(attrs.match(/r="([^"]+)"/)||[])[1];
     const t=(attrs.match(/t="([^"]+)"/)||[])[1]||"n";
     if(!r) continue;
-    const fm=body.match(/<f[^>]*>([\s\S]*?)<\/f>/);
+    const fm=body.match(/<f([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/);
     if(!fm) continue;
-    let formula=decodeXmlEntities(fm[1]).trim();
+    const fAttrs=fm[1]||"";
+    const fText=decodeXmlEntities(fm[2]||"").trim();
+    const si=(fAttrs.match(/si="(\d+)"/)||[])[1];
+    let formula=fText;
+    if(!formula&&si!==undefined){ const mst=sharedMap[si]; if(!mst) continue; formula=mst.formula; }
     if(!formula) continue;
+    if(fText&&si!==undefined){
+      const ref=(fAttrs.match(/ref="([^"]+)"/)||[])[1]||"";
+      sharedMap[si]={formula, ref};
+      if(ref) sharedRefs.push({si, formula, ref, masterCell:r});
+    }
     let value="";
     const vm=body.match(/<v>([\s\S]*?)<\/v>/);
     if(vm){
@@ -2177,7 +2192,23 @@ function extractSheetFormulas(sheetXml, shared, sheetName){
       const im=body.match(/<is>([\s\S]*?)<\/is>/);
       if(im){ let s=""; const tre=/<t[^>]*>([\s\S]*?)<\/t>/g; let tm; while((tm=tre.exec(im[1]))) s+=decodeXmlEntities(tm[1]); value=s; }
     }
-    list.push({sheet:sheetName, cell:r, formula, value});
+    seen.add(r); add(r, formula, value);
+  }
+  /* 共享公式主格 ref 范围兜底补全（正常每个从格都有记录） */
+  for(const sref of sharedRefs){
+    const mm=sref.ref.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+    if(!mm) continue;
+    const c1=mm[1], r1=parseInt(mm[2],10), c2=mm[3], r2=parseInt(mm[4],10);
+    const colN=c=>{ let n=0; for(let i=0;i<c.length;i++) n=n*26+(c.charCodeAt(i)-64); return n; };
+    const colL=n=>{ let s=""; while(n>0){ n--; s=String.fromCharCode(65+(n%26))+s; n=Math.floor(n/26); } return s; };
+    const a=colN(c1), b=colN(c2);
+    for(let cc=Math.min(a,b); cc<=Math.max(a,b); cc++){
+      for(let rr=Math.min(r1,r2); rr<=Math.max(r1,r2); rr++){
+        const cr=colL(cc)+rr;
+        if(seen.has(cr)) continue;
+        seen.add(cr); add(cr, sref.formula, "");
+      }
+    }
   }
   return list;
 }
@@ -2211,60 +2242,95 @@ async function parseExcelFile(file){
   return {sheets:sheets.map(s=>s.name), count:all.length, formulas:all};
 }
 /* ================= Excel 解析展示 ================= */
-let xlData=null, xlSheet="全部", xlQ="", xlShown=200;
+let xlData=null, xlGroups=[], xlSheet="全部", xlQ="", xlShown=30;
+function normFormula(f){ return f.replace(/\$?[A-Z]{1,2}\$?\d+/g,"?"); }
+function groupFormulas(formulas){
+  const map=new Map();
+  for(const f of formulas){
+    const key=normFormula(f.formula);
+    let g=map.get(key);
+    if(!g){ g={key, example:f.formula, count:0, locations:[], value:f.value||""}; map.set(key,g); }
+    g.count++;
+    g.locations.push({sheet:f.sheet, cell:f.cell});
+    if(!g.value&&f.value) g.value=f.value;
+  }
+  return [...map.values()];
+}
 function renderExcelResult(data){
-  xlData=data; xlSheet="全部"; xlQ=""; xlShown=200;
+  xlData=data; xlGroups=groupFormulas(data.formulas); xlSheet="全部"; xlQ=""; xlShown=30;
   $("#xl-result").innerHTML=`
     <div class="card">
       <div class="xls-summary">
-        <span class="n">📊 共解析 ${data.sheets.length} 个工作表</span>
-        <span class="n">🧮 发现 ${data.count} 个公式</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
-          <button class="btn" id="xl-again">🔄 换一个文件</button>
-        </div>
+        <span class="n">📊 ${data.sheets.length} 个工作表</span>
+        <span class="n">🧮 ${data.count} 个公式单元格 · ${xlGroups.length} 类公式</span>
+        <div style="margin-left:auto"><button class="btn" id="xl-again">🔄 换一个文件</button></div>
       </div>
       <div class="search-row">
-        <input id="xl-q" type="text" placeholder="搜索公式内容或单元格，如：VLOOKUP / B2 / 求和">
+        <input id="xl-q" type="text" placeholder="搜索公式、单元格或位置，如：VLOOKUP / C5 / 库存表">
       </div>
       <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap" id="xl-sheets"></div>
     </div>
     <div id="xl-list"></div>`;
   $("#xl-again").onclick=()=>{ $("#xl-result").innerHTML=""; $("#xl-file").click(); };
-  $("#xl-q").addEventListener("input",e=>{ xlQ=e.target.value.trim().toLowerCase(); xlShown=200; renderXlList(); });
+  $("#xl-q").addEventListener("input",e=>{ xlQ=e.target.value.trim().toLowerCase(); xlShown=30; renderXlList(); });
   const chips=["全部",...data.sheets];
   $("#xl-sheets").innerHTML=chips.map(c=>`<button class="chip ${c===xlSheet?"on":""}" data-xs="${esc(c)}">${esc(c)}</button>`).join("");
-  $("#xl-sheets").querySelectorAll("[data-xs]").forEach(c=>c.onclick=()=>{ xlSheet=c.dataset.xs; xlShown=200; renderXlList(); });
+  $("#xl-sheets").querySelectorAll("[data-xs]").forEach(c=>c.onclick=()=>{ xlSheet=c.dataset.xs; xlShown=30; renderXlList(); });
   renderXlList();
 }
 function renderXlList(){
-  const list=(xlData.formulas||[]).filter(f=>(xlSheet==="全部"||f.sheet===xlSheet)&&(!xlQ||(f.formula+f.cell+f.sheet).toLowerCase().includes(xlQ)));
+  const groups=(xlGroups||[]).filter(g=>{
+    if(xlSheet!=="全部"&&!g.locations.some(l=>l.sheet===xlSheet)) return false;
+    if(xlQ){
+      const hay=(g.example+" "+g.locations.map(l=>l.sheet+"!"+l.cell).join(" ")).toLowerCase();
+      if(!hay.includes(xlQ.toLowerCase())) return false;
+    }
+    return true;
+  });
   const box=$("#xl-list");
-  if(!list.length){ box.innerHTML=`<div class="card empty">没有匹配的公式</div>`; return; }
-  const shown=list.slice(0,xlShown);
-  box.innerHTML=shown.map(f=>`<div class="xls-item" id="xl-${esc(f.sheet)}-${esc(f.cell)}">
+  if(!groups.length){ box.innerHTML=`<div class="card empty">没有匹配的公式</div>`; return; }
+  const shown=groups.slice(0,xlShown);
+  box.innerHTML=shown.map((g,gi)=>{
+    const locs=g.locations.filter(l=>xlSheet==="全部"||l.sheet===xlSheet);
+    const first=locs[0];
+    const chipAll=locs.map(l=>`<button class="chip" data-copy="${attr(l.sheet+"!"+l.cell)}">${esc(l.sheet)}!${esc(l.cell)}</button>`).join("");
+    const chipShow=locs.slice(0,20).map(l=>`<button class="chip" data-copy="${attr(l.sheet+"!"+l.cell)}">${esc(l.sheet)}!${esc(l.cell)}</button>`).join("");
+    const moreBtn=locs.length>20?`<button class="chip" id="loc-exp-${gi}" data-exp="${gi}">展开全部 ${locs.length} 处</button>`:"";
+    return `<div class="xls-item">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="loc">${esc(f.sheet)}!${esc(f.cell)}</span>
-      <span class="fml" style="font-size:13.5px">${fmlCode(f.formula)}</span>
+      <span class="loc">${esc(first.sheet)}!${esc(first.cell)}</span>
+      <span class="fml" style="font-size:13.5px">${fmlCode(g.example)}</span>
+      <span class="tag gray">共 ${locs.length} 处</span>
       <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn sm copy" data-copy="${attr(f.formula)}">复制公式</button>
-        <button class="btn sm" data-copy="${attr(f.sheet+"!"+f.cell)}">复制定位</button>
-        <button class="btn sm" data-xe="${esc(f.sheet)}|${esc(f.cell)}">💬 解析</button>
+        <button class="btn sm copy" data-copy="${attr(g.example)}">复制公式</button>
+        <button class="btn sm" data-copy="${attr(locs.map(l=>l.sheet+"!"+l.cell).join(", "))}">复制全部定位</button>
+        <button class="btn sm" data-xe="${gi}">💬 解析</button>
       </div>
     </div>
-    ${f.value!==undefined&&f.value!==""?`<div class="val">计算结果：${esc(f.value)}</div>`:""}
-    <div class="xls-explain" id="xle-${esc(f.sheet)}-${esc(f.cell)}"></div>
-  </div>`).join("");
-  if(list.length>xlShown) box.insertAdjacentHTML("beforeend",`<div style="text-align:center;margin:14px 0"><button class="btn pri" id="xl-more">显示更多（还有 ${list.length-xlShown} 个）</button></div>`);
+    ${g.value!==undefined&&g.value!==""?`<div class="val">示例结果：${esc(g.value)}</div>`:""}
+    <div class="xl-locs"><span style="font-weight:600;font-size:13px;color:var(--ink2)">📍 位置（${locs.length}）：</span><span id="loc-wrap-${gi}" style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px">${chipShow}${moreBtn}</span></div>
+    <div class="xls-explain" id="xle-${gi}"></div>
+    </div>`;
+  }).join("");
+  if(groups.length>xlShown) box.insertAdjacentHTML("beforeend",`<div style="text-align:center;margin:14px 0"><button class="btn pri" id="xl-more">显示更多（还有 ${groups.length-xlShown} 类）</button></div>`);
   const more=box.querySelector("#xl-more");
-  if(more) more.onclick=()=>{ xlShown+=300; renderXlList(); };
+  if(more) more.onclick=()=>{ xlShown+=30; renderXlList(); };
+  box.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{
+    const gid=+b.dataset.exp;
+    const g=groups[gid];
+    if(!g) return;
+    const locs=g.locations.filter(l=>xlSheet==="全部"||l.sheet===xlSheet);
+    const wrap=box.querySelector("#loc-wrap-"+gid);
+    if(wrap) wrap.innerHTML=locs.map(l=>`<button class="chip" data-copy="${attr(l.sheet+"!"+l.cell)}">${esc(l.sheet)}!${esc(l.cell)}</button>`).join("");
+  });
   box.querySelectorAll("[data-xe]").forEach(b=>b.onclick=()=>{
-    const [sh,cl]=b.dataset.xe.split("|");
-    const f=xlData.formulas.find(x=>x.sheet===sh&&x.cell===cl);
-    if(!f) return;
-    const target=box.querySelector("#xle-"+sh+"-"+cl);
+    const gid=+b.dataset.xe;
+    const g=groups[gid];
+    if(!g) return;
+    const target=box.querySelector("#xle-"+gid);
     if(!target) return;
     if(target.dataset.open==="1"){ target.innerHTML=""; target.dataset.open=""; b.textContent="💬 解析"; return; }
-    target.innerHTML=`<div class="card xls-explain">${explainPartsHTML(f.formula)}</div>`;
+    target.innerHTML=`<div class="card xls-explain">${explainPartsHTML(g.example)}</div>`;
     target.dataset.open="1"; b.textContent="收起";
   });
 }
